@@ -1,0 +1,23 @@
+# Sanal ortam ve Python geçici dosyaları
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# VERİ: asla GitHub'a yüklenmez (AWID izinle dağıtılıyor, dosyalar büyük)
+data/original raw/
+data/raw/
+data/processed/
+data/soft_labels/
+
+# Büyük eğitim çıktıları (model dosyaları, tahminler)
+results/runs/
+results/final_test/
+*.pt
+*.npy
+*.npz
+
+# İşletim sistemi / editör
+.DS_Store
+Thumbs.db
+desktop.ini

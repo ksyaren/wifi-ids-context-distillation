@@ -1,0 +1,34 @@
+SİNYAL VE KESTİRME KONTROLÜ
+Eğitim kısmı 1,526,235, doğrulama 269,340, test 575,643 çerçeve; 36 sütun
+Not: Bunlar makale sonucu değil, yalnızca kontroldür.
+
+[   31 sn] A. Tüm özellikler tamam
+[   61 sn] B. dbm_antsignal olmadan tamam
+
+A–B. Hızlı ağaç modeli (tek çerçeve), F1:
+                                    normal  flooding  injection  impersonation  makro
+deney                    küme                                                        
+A. Tüm özellikler        doğrulama   0.997     0.859      1.000          0.907  0.941
+                         test        0.992     0.758      0.998          0.884  0.908
+B. dbm_antsignal olmadan doğrulama   0.989     0.789      1.000          0.948  0.932
+                         test        0.980     0.727      0.919          0.565  0.798
+
+C. Her özellik tek başına (karar ağacı, derinlik 4), F1:
+               doğr_makro  test_makro  test_norma  test_flood  test_injec  test_imper şüpheli
+özellik                                                                                      
+frame_len           0.485       0.482       0.942       0.276       0.588       0.121        
+time_delta          0.401       0.268       0.774       0.038       0.220       0.040        
+type_subtype        0.380       0.395       0.885       0.462       0.232       0.000        
+dbm_antsignal       0.373       0.201       0.604       0.046       0.104       0.053        
+duration            0.306       0.280       0.632       0.000       0.478       0.009        
+datarate            0.240       0.233       0.848       0.084       0.000       0.000        
+cck                 0.226       0.224       0.821       0.076       0.000       0.000        
+fc_pwrmgt           0.221       0.007       0.000       0.027       0.000       0.001        
+fc_ds               0.171       0.135       0.000       0.060       0.335       0.145        
+fc_retry            0.070       0.041       0.135       0.030       0.000       0.000        
+fc_protected        0.063       0.040       0.000       0.060       0.101       0.000        
+fc_frag             0.022       0.009       0.000       0.029       0.008       0.000        
+wlan_frag           0.022       0.009       0.000       0.027       0.008       0.000        
+fc_moredata         0.021       0.010       0.010       0.028       0.000       0.000        
+
+Tek başına doğrulama makro F1 > 0.9 olan özellik: yok

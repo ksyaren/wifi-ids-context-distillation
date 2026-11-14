@@ -1,0 +1,298 @@
+AWID-CLS-R ÖN İŞLEME RAPORU
+Tarih: 2026-11-14 14:32
+Python 3.12.6, pandas 3.1.1, numpy 2.5.4
+Ayar dosyası: C:\Users\ksyar\Desktop\AWID_Proje\configs\preprocess.yaml
+paths:
+  train_file: data/original raw/AWID-CLS-R-Trn/AWID-CLS-R-Trn/1
+  test_file: data/original raw/AWID-CLS-R-Tst/AWID-CLS-R-Tst/1
+  column_names: data/awid2_sutun_adlari.txt
+  out_dir: data/processed
+  report: results/preprocess_report.txt
+selection:
+  missing_threshold: 0.5
+split:
+  n_blocks: 20
+  val_fraction: 0.15
+episode:
+  gap_seconds: 60
+expected_counts:
+  train:
+    normal: 1633190
+    flooding: 48484
+    injection: 65379
+    impersonation: 48522
+  test:
+    normal: 530785
+    flooding: 8097
+    injection: 16682
+    impersonation: 20079
+
+
+[   0.0 sn] === 0. Girdi dosyaları ===
+  [TAMAM] Sütun adları dosyasında 155 ad var — 155 ad
+  [TAMAM] Kullanılan sütunların adları beklenenle aynı
+  train_file: 1  886,039,551 bayt  SHA-256 4cf86e2a61c26324c8ee5fd7cb8566f6757f7c4d64a8fed518d1b046c945bae2
+  test_file: 1  280,706,676 bayt  SHA-256 78e65dddafc692b3721a6ec25a88ed05ad3ef22bbb2acfcafbad43753bbc1746
+
+[   1.2 sn] === 1. Sütun denetimi (yalnızca eğitim dosyası) ===
+  Okunan satır: 1,795,575
+  %50+ boş sütun: 72   sabit sütun: 46   kalan: 36
+  [TAMAM] Kurallardan kalan sütunlar = 14 özellik + gerekçeli çıkarma listesi — fazla: [], eksik: []
+  [TAMAM] Tekrar sütunu doğrulaması: time_delta_displayed != time_delta — 0 uyumsuz satır
+  [TAMAM] Tekrar sütunu doğrulaması: cap_len != len — 0 uyumsuz satır
+  [TAMAM] Tekrar sütunu doğrulaması: ofdm != 1 - cck — 0 uyumsuz satır
+  [TAMAM] Tekrar sütunu doğrulaması: type_subtype != type*16 + subtype — 0 uyumsuz satır
+
+  Tüm sütunlar:
+                                              sütun   boş_%  sabit         karar                                                          gerekçe
+no                                                                                                                                               
+1                                frame.interface_id    0.00   evet       SİLİNDİ                                                sabit (tek değer)
+2                                         frame.dlt  100.00   evet       SİLİNDİ                                                       >= %50 boş
+3                                frame.offset_shift    0.00   evet       SİLİNDİ                                                sabit (tek değer)
+4                                  frame.time_epoch    0.00  hayır       SİLİNDİ                 mutlak zaman (yalnızca sıralama için kullanılır)
+5                                  frame.time_delta    0.00  hayır  KULLANILIYOR                                                                 
+6                        frame.time_delta_displayed    0.00  hayır       SİLİNDİ                                      tekrar (= frame.time_delta)
+7                               frame.time_relative    0.00  hayır       SİLİNDİ                                                     mutlak zaman
+8                                         frame.len    0.00  hayır  KULLANILIYOR                                                                 
+9                                     frame.cap_len    0.00  hayır       SİLİNDİ                                             tekrar (= frame.len)
+10                                     frame.marked    0.00   evet       SİLİNDİ                                                sabit (tek değer)
+11                                    frame.ignored    0.00   evet       SİLİNDİ                                                sabit (tek değer)
+12                                 radiotap.version    0.00   evet       SİLİNDİ                                                sabit (tek değer)
+13                                     radiotap.pad    0.00   evet       SİLİNDİ                                                sabit (tek değer)
+14                                  radiotap.length    0.00  hayır       SİLİNDİ  yakalama düzeneği (yalnızca 780 çerçevede farklı, hepsi normal)
+15                            radiotap.present.tsft    0.00  hayır       SİLİNDİ                                                yakalama düzeneği
+16                           radiotap.present.flags    0.00  hayır       SİLİNDİ                                                yakalama düzeneği
+17                            radiotap.present.rate    0.00   evet       SİLİNDİ                                                sabit (tek değer)
+18                         radiotap.present.channel    0.00  hayır       SİLİNDİ                                                yakalama düzeneği
+19                            radiotap.present.fhss    0.00   evet       SİLİNDİ                                                sabit (tek değer)
+20                   radiotap.present.dbm_antsignal    0.00  hayır       SİLİNDİ                                                yakalama düzeneği
+21                    radiotap.present.dbm_antnoise    0.00   evet       SİLİNDİ                                                sabit (tek değer)
+22                    radiotap.present.lock_quality    0.00   evet       SİLİNDİ                                                sabit (tek değer)
+23                  radiotap.present.tx_attenuation    0.00   evet       SİLİNDİ                                                sabit (tek değer)
+24               radiotap.present.db_tx_attenuation    0.00   evet       SİLİNDİ                                                sabit (tek değer)
+25                    radiotap.present.dbm_tx_power    0.00   evet       SİLİNDİ                                                sabit (tek değer)
+26                         radiotap.present.antenna    0.00  hayır       SİLİNDİ                                                yakalama düzeneği
+27                    radiotap.present.db_antsignal    0.00   evet       SİLİNDİ                                                sabit (tek değer)
+28                     radiotap.present.db_antnoise    0.00   evet       SİLİNDİ                                                sabit (tek değer)
+29                         radiotap.present.rxflags    0.00  hayır       SİLİNDİ                                                yakalama düzeneği
+30                        radiotap.present.xchannel    0.00   evet       SİLİNDİ                                                sabit (tek değer)
+31                             radiotap.present.mcs    0.00   evet       SİLİNDİ                                                sabit (tek değer)
+32                           radiotap.present.ampdu    0.00   evet       SİLİNDİ                                                sabit (tek değer)
+33                             radiotap.present.vht    0.00   evet       SİLİNDİ                                                sabit (tek değer)
+34                        radiotap.present.reserved    0.00   evet       SİLİNDİ                                                sabit (tek değer)
+35                         radiotap.present.rtap_ns    0.00   evet       SİLİNDİ                                                sabit (tek değer)
+36                       radiotap.present.vendor_ns    0.00   evet       SİLİNDİ                                                sabit (tek değer)
+37                             radiotap.present.ext    0.00   evet       SİLİNDİ                                                sabit (tek değer)
+38                                 radiotap.mactime    0.04  hayır       SİLİNDİ                          mutlak zaman (yakalama kartının sayacı)
+39                               radiotap.flags.cfp    0.04   evet       SİLİNDİ                                                sabit (tek değer)
+40                          radiotap.flags.preamble    0.04   evet       SİLİNDİ                                                sabit (tek değer)
+41                               radiotap.flags.wep    0.04   evet       SİLİNDİ                                                sabit (tek değer)
+42                              radiotap.flags.frag    0.04   evet       SİLİNDİ                                                sabit (tek değer)
+43                               radiotap.flags.fcs    0.04   evet       SİLİNDİ                                                sabit (tek değer)
+44                           radiotap.flags.datapad    0.04   evet       SİLİNDİ                                                sabit (tek değer)
+45                            radiotap.flags.badfcs    0.04   evet       SİLİNDİ                                                sabit (tek değer)
+46                           radiotap.flags.shortgi    0.04   evet       SİLİNDİ                                                sabit (tek değer)
+47                                radiotap.datarate    0.00  hayır  KULLANILIYOR                                                                 
+48                            radiotap.channel.freq    0.04  hayır       SİLİNDİ                              yakalama düzeneği (%99,8 tek değer)
+49                      radiotap.channel.type.turbo    0.04   evet       SİLİNDİ                                                sabit (tek değer)
+50                        radiotap.channel.type.cck    0.04  hayır  KULLANILIYOR                                                                 
+51                       radiotap.channel.type.ofdm    0.04  hayır       SİLİNDİ                         tekrar (= 1 - radiotap.channel.type.cck)
+52                       radiotap.channel.type.2ghz    0.04   evet       SİLİNDİ                                                sabit (tek değer)
+53                       radiotap.channel.type.5ghz    0.04   evet       SİLİNDİ                                                sabit (tek değer)
+54                    radiotap.channel.type.passive    0.04   evet       SİLİNDİ                                                sabit (tek değer)
+55                    radiotap.channel.type.dynamic    0.04   evet       SİLİNDİ                                                sabit (tek değer)
+56                       radiotap.channel.type.gfsk    0.04   evet       SİLİNDİ                                                sabit (tek değer)
+57                        radiotap.channel.type.gsm    0.04   evet       SİLİNDİ                                                sabit (tek değer)
+58                     radiotap.channel.type.sturbo    0.04   evet       SİLİNDİ                                                sabit (tek değer)
+59                       radiotap.channel.type.half    0.04   evet       SİLİNDİ                                                sabit (tek değer)
+60                    radiotap.channel.type.quarter    0.04   evet       SİLİNDİ                                                sabit (tek değer)
+61                           radiotap.dbm_antsignal    0.04  hayır  KULLANILIYOR                                                                 
+62                                 radiotap.antenna    0.04   evet       SİLİNDİ                                                sabit (tek değer)
+63                         radiotap.rxflags.badplcp    0.04   evet       SİLİNDİ                                                sabit (tek değer)
+64                             wlan.fc.type_subtype    0.00  hayır  KULLANILIYOR                                                                 
+65                                  wlan.fc.version    0.00   evet       SİLİNDİ                                                sabit (tek değer)
+66                                     wlan.fc.type    0.00  hayır       SİLİNDİ                             tekrar (wlan.fc.type_subtype içinde)
+67                                  wlan.fc.subtype    0.00  hayır       SİLİNDİ                             tekrar (wlan.fc.type_subtype içinde)
+68                                       wlan.fc.ds    0.00  hayır  KULLANILIYOR                                                                 
+69                                     wlan.fc.frag    0.00  hayır  KULLANILIYOR                                                                 
+70                                    wlan.fc.retry    0.00  hayır  KULLANILIYOR                                                                 
+71                                   wlan.fc.pwrmgt    0.00  hayır  KULLANILIYOR                                                                 
+72                                 wlan.fc.moredata    0.00  hayır  KULLANILIYOR                                                                 
+73                                wlan.fc.protected    0.00  hayır  KULLANILIYOR                                                                 
+74                                    wlan.fc.order    0.00   evet       SİLİNDİ                                                sabit (tek değer)
+75                                    wlan.duration    0.07  hayır  KULLANILIYOR                                                                 
+76                                          wlan.ra    0.07  hayır       SİLİNDİ                                              kimlik (MAC adresi)
+77                                          wlan.da   25.36  hayır       SİLİNDİ                                              kimlik (MAC adresi)
+78                                          wlan.ta   25.22  hayır       SİLİNDİ                                              kimlik (MAC adresi)
+79                                          wlan.sa   25.36  hayır       SİLİNDİ                                              kimlik (MAC adresi)
+80                                       wlan.bssid   25.30  hayır       SİLİNDİ                                              kimlik (MAC adresi)
+81                                        wlan.frag   25.36  hayır  KULLANILIYOR                                                                 
+82                                         wlan.seq   25.36  hayır       SİLİNDİ             gönderici başına sayaç (kimlik çıkarılınca anlamsız)
+83                                    wlan.bar.type  100.00   evet       SİLİNDİ                                                       >= %50 boş
+84                        wlan.ba.control.ackpolicy   99.99  hayır       SİLİNDİ                                                       >= %50 boş
+85                         wlan.ba.control.multitid   99.99   evet       SİLİNDİ                                                       >= %50 boş
+86                          wlan.ba.control.cbitmap   99.99   evet       SİLİNDİ                                                       >= %50 boş
+87                      wlan.bar.compressed.tidinfo  100.00   evet       SİLİNDİ                                                       >= %50 boş
+88                                       wlan.ba.bm  100.00  hayır       SİLİNDİ                                                       >= %50 boş
+89                                    wlan.fcs_good    0.04   evet       SİLİNDİ                                                sabit (tek değer)
+90                  wlan_mgt.fixed.capabilities.ess   89.93  hayır       SİLİNDİ                                                       >= %50 boş
+91                 wlan_mgt.fixed.capabilities.ibss   89.93  hayır       SİLİNDİ                                                       >= %50 boş
+92            wlan_mgt.fixed.capabilities.cfpoll.ap   89.98  hayır       SİLİNDİ                                                       >= %50 boş
+93              wlan_mgt.fixed.capabilities.privacy   89.93  hayır       SİLİNDİ                                                       >= %50 boş
+94             wlan_mgt.fixed.capabilities.preamble   89.93  hayır       SİLİNDİ                                                       >= %50 boş
+95                 wlan_mgt.fixed.capabilities.pbcc   89.93  hayır       SİLİNDİ                                                       >= %50 boş
+96              wlan_mgt.fixed.capabilities.agility   89.93  hayır       SİLİNDİ                                                       >= %50 boş
+97             wlan_mgt.fixed.capabilities.spec_man   89.93  hayır       SİLİNDİ                                                       >= %50 boş
+98      wlan_mgt.fixed.capabilities.short_slot_time   89.93  hayır       SİLİNDİ                                                       >= %50 boş
+99                 wlan_mgt.fixed.capabilities.apsd   89.93  hayır       SİLİNDİ                                                       >= %50 boş
+100   wlan_mgt.fixed.capabilities.radio_measurement   89.93  hayır       SİLİNDİ                                                       >= %50 boş
+101           wlan_mgt.fixed.capabilities.dsss_ofdm   89.93  hayır       SİLİNDİ                                                       >= %50 boş
+102         wlan_mgt.fixed.capabilities.del_blk_ack   89.93  hayır       SİLİNDİ                                                       >= %50 boş
+103         wlan_mgt.fixed.capabilities.imm_blk_ack   89.93  hayır       SİLİNDİ                                                       >= %50 boş
+104                      wlan_mgt.fixed.listen_ival   99.13  hayır       SİLİNDİ                                                       >= %50 boş
+105                       wlan_mgt.fixed.current_ap   99.99  hayır       SİLİNDİ                                                       >= %50 boş
+106                      wlan_mgt.fixed.status_code   98.39  hayır       SİLİNDİ                                                       >= %50 boş
+107                        wlan_mgt.fixed.timestamp   91.53  hayır       SİLİNDİ                                                       >= %50 boş
+108                           wlan_mgt.fixed.beacon   91.53  hayır       SİLİNDİ                                                       >= %50 boş
+109                              wlan_mgt.fixed.aid   99.27  hayır       SİLİNDİ                                                       >= %50 boş
+110                      wlan_mgt.fixed.reason_code   87.65  hayır       SİLİNDİ                                                       >= %50 boş
+111                         wlan_mgt.fixed.auth.alg   99.12  hayır       SİLİNDİ                                                       >= %50 boş
+112                         wlan_mgt.fixed.auth_seq   99.12  hayır       SİLİNDİ                                                       >= %50 boş
+113                    wlan_mgt.fixed.category_code  100.00  hayır       SİLİNDİ                                                       >= %50 boş
+114                            wlan_mgt.fixed.htact  100.00   evet       SİLİNDİ                                                       >= %50 boş
+115                        wlan_mgt.fixed.chanwidth  100.00  hayır       SİLİNDİ                                                       >= %50 boş
+116                         wlan_mgt.fixed.fragment   99.99   evet       SİLİNDİ                                                       >= %50 boş
+117                         wlan_mgt.fixed.sequence   99.99  hayır       SİLİNDİ                                                       >= %50 boş
+118                             wlan_mgt.tagged.all   89.39   evet       SİLİNDİ                                                       >= %50 boş
+119                                   wlan_mgt.ssid   90.69  hayır       SİLİNDİ                                                       >= %50 boş
+120                     wlan_mgt.ds.current_channel   91.26  hayır       SİLİNDİ                                                       >= %50 boş
+121                         wlan_mgt.tim.dtim_count   92.77  hayır       SİLİNDİ                                                       >= %50 boş
+122                        wlan_mgt.tim.dtim_period   92.77  hayır       SİLİNDİ                                                       >= %50 boş
+123                  wlan_mgt.tim.bmapctl.multicast   92.77  hayır       SİLİNDİ                                                       >= %50 boş
+124                     wlan_mgt.tim.bmapctl.offset   92.77  hayır       SİLİNDİ                                                       >= %50 boş
+125               wlan_mgt.country_info.environment   99.72  hayır       SİLİNDİ                                                       >= %50 boş
+126                            wlan_mgt.rsn.version   95.71  hayır       SİLİNDİ                                                       >= %50 boş
+127                           wlan_mgt.rsn.gcs.type   95.71  hayır       SİLİNDİ                                                       >= %50 boş
+128                          wlan_mgt.rsn.pcs.count   95.71  hayır       SİLİNDİ                                                       >= %50 boş
+129                         wlan_mgt.rsn.akms.count   95.71  hayır       SİLİNDİ                                                       >= %50 boş
+130                          wlan_mgt.rsn.akms.type   95.72   evet       SİLİNDİ                                                       >= %50 boş
+131               wlan_mgt.rsn.capabilities.preauth   95.71  hayır       SİLİNDİ                                                       >= %50 boş
+132           wlan_mgt.rsn.capabilities.no_pairwise   95.71  hayır       SİLİNDİ                                                       >= %50 boş
+133  wlan_mgt.rsn.capabilities.ptksa_replay_counter   95.71  hayır       SİLİNDİ                                                       >= %50 boş
+134  wlan_mgt.rsn.capabilities.gtksa_replay_counter   95.71  hayır       SİLİNDİ                                                       >= %50 boş
+135                  wlan_mgt.rsn.capabilities.mfpr   95.71  hayır       SİLİNDİ                                                       >= %50 boş
+136                  wlan_mgt.rsn.capabilities.mfpc   95.71  hayır       SİLİNDİ                                                       >= %50 boş
+137               wlan_mgt.rsn.capabilities.peerkey   95.71  hayır       SİLİNDİ                                                       >= %50 boş
+138                       wlan_mgt.tcprep.trsmt_pow  100.00  hayır       SİLİNDİ                                                       >= %50 boş
+139                        wlan_mgt.tcprep.link_mrg  100.00  hayır       SİLİNDİ                                                       >= %50 boş
+140                                     wlan.wep.iv   52.62  hayır       SİLİNDİ                                                       >= %50 boş
+141                                    wlan.wep.key   50.67  hayır       SİLİNDİ                                                       >= %50 boş
+142                                    wlan.wep.icv   52.62  hayır       SİLİNDİ                                                       >= %50 boş
+143                                 wlan.tkip.extiv   98.22  hayır       SİLİNDİ                                                       >= %50 boş
+144                                 wlan.ccmp.extiv   99.83  hayır       SİLİNDİ                                                       >= %50 boş
+145                                    wlan.qos.tid   63.11  hayır       SİLİNDİ                                                       >= %50 boş
+146                               wlan.qos.priority   63.11  hayır       SİLİNDİ                                                       >= %50 boş
+147                                   wlan.qos.eosp   71.28   evet       SİLİNDİ                                                       >= %50 boş
+148                                    wlan.qos.ack   63.11  hayır       SİLİNDİ                                                       >= %50 boş
+149                           wlan.qos.amsdupresent   63.17   evet       SİLİNDİ                                                       >= %50 boş
+150                    wlan.qos.buf_state_indicated  100.00   evet       SİLİNDİ                                                       >= %50 boş
+151                                   wlan.qos.bit4   91.83   evet       SİLİNDİ                                                       >= %50 boş
+152                           wlan.qos.txop_dur_req   91.83   evet       SİLİNDİ                                                       >= %50 boş
+153                  wlan.qos.buf_state_indicated_2   71.28   evet       SİLİNDİ                                                       >= %50 boş
+154                                        data.len   50.29  hayır       SİLİNDİ                                                       >= %50 boş
+155                                           class    0.00  hayır        ETİKET                                                    sınıf etiketi
+
+[  33.2 sn] === 2. Okuma ve temizlik (satır silinmez) ===
+  [TAMAM] train: zaman sırasında — dosya zaten sıralı
+  [TAMAM] train: satır ve sınıf sayıları Tablo 4 ile aynı — 1,795,575 satır, {'normal': 1633190, 'flooding': 48484, 'injection': 65379, 'impersonation': 48522}
+  train: boş değer sayıları (dönüşüm öncesi): cck=780, dbm_antsignal=780, duration=1,192, wlan_frag=455,389
+  [TAMAM] train: ikili sütunlar yalnızca 0/1
+  [TAMAM] test: zaman sırasında — dosya zaten sıralı
+  [TAMAM] test: satır ve sınıf sayıları Tablo 4 ile aynı — 575,643 satır, {'normal': 530785, 'flooding': 8097, 'injection': 16682, 'impersonation': 20079}
+  test: boş değer sayıları (dönüşüm öncesi): cck=260, dbm_antsignal=260, duration=67, wlan_frag=186,198
+  [TAMAM] test: ikili sütunlar yalnızca 0/1
+  Eğitim süresi: 60.0 dk, test süresi: 20.0 dk, ortalama 499 çerçeve/sn (W=16 ≈ 32 ms)
+
+[  47.7 sn] === 3. Bölme: zaman bloklu tabakalı doğrulama, segment ve epizot ===
+                eğitim  doğrulama    test  doğrulama_%
+normal         1391845     241345  530785         14.8
+flooding         39174       9310    8097         19.2
+injection        56485       8894   16682         13.6
+impersonation    38731       9791   20079         20.2
+  [TAMAM] Doğrulamada 4 sınıfın hepsi var — normal=241,345, flooding=9,310, injection=8,894, impersonation=9,791
+
+  Bloklar:
+      eğitim_başı  doğrulama_başı    bitiş  normal  flooding  injection  impersonation
+blok                                                                                  
+0               0           76311    89778   89778         0          0              0
+1           89778          166090   179557   89779         0          0              0
+2          179557          255869   269336   89779         0          0              0
+3          269336          345648   359115   84307      5472          0              0
+4          359115          435426   448893   87979      1799          0              0
+5          448893          525205   538672   85080      4108        591              0
+6          538672          614984   628451   78009         0      11770              0
+7          628451          704763   718230   76756         0      13023              0
+8          718230          794541   808008   81325         0       8453              0
+9          808008          884320   897787   89779         0          0              0
+10         897787          974099   987566   89779         0          0              0
+11         987566         1063878  1077345   89779         0          0              0
+12        1077345         1153656  1167123   87013      2765          0              0
+13        1167123         1243435  1256902   68601       652          0          20526
+14        1256902         1333214  1346681   57623      6736          0          25420
+15        1346681         1422993  1436460   75662       638      11772           1707
+16        1436460         1512771  1526238   68903      1105      19770              0
+17        1526238         1602550  1616017   69522     20257          0              0
+18        1616017         1692329  1705796   83958      4952          0            869
+19        1705796         1782108  1795575   89779         0          0              0
+  [TAMAM] Her segment kesintisiz ve tek bir bölmeye ait — 40 eğitim-dosyası segmenti + 1 test segmenti
+
+  Epizotlar (aynı sınıfta > 60 sn ara = yeni epizot)
+  Eğitim dosyası:
+            sınıf  epizot  başlangıç_dk  bitiş_dk  çerçeve  eğitim  doğrulama
+0        flooding       0          15.5      17.0     7271    4221       3050
+1        flooding       1          18.1      18.4     4108    4108          0
+2        flooding       2          34.2      35.4     2791    2192        599
+3        flooding       3          36.4      36.5      626     626          0
+4        flooding       4          39.2      40.7     6726    5168       1558
+5        flooding       5          42.1      42.1      648     638         10
+6        flooding       6          49.4      51.0    25708   21615       4093
+7        flooding       7          52.3      52.3      606     606          0
+8       injection       0          19.5      27.1    33837   29848       3989
+9       injection       1          46.0      49.1    31542   26637       4905
+10  impersonation       0          36.4      38.4    45889   36155       9734
+11  impersonation       1          42.0      45.0     1764    1707         57
+12  impersonation       2          52.2      53.7      869     869          0
+  Test dosyası:
+           sınıf  epizot  başlangıç_dk  bitiş_dk  çerçeve
+0       flooding       0           5.2       5.2      212
+1       flooding       1           6.8       8.6     3831
+2       flooding       2          11.4      11.5      545
+3       flooding       3          12.9      12.9      676
+4       flooding       4          14.4      15.4     2584
+5       flooding       5          19.4      19.7      249
+6      injection       0           2.7       6.4    16682
+7  impersonation       0          11.4      13.5      990
+8  impersonation       1          15.3      16.3    19089
+
+[  47.9 sn] === 4. Dönüşümler (hepsi yalnızca eğitim kısmından öğrenilir) ===
+  Eksik değer doldurma: dbm_antsignal=-25.0 (diğerleri 0)
+  Ölçekleyici (eğitim kısmı): time_delta: ort=6.2944, sapma=1.6044, frame_len: ort=5.2029, sapma=1.4734, datarate: ort=2.4331, sapma=1.5148, dbm_antsignal: ort=-28.0239, sapma=10.1638, duration: ort=2.7502, sapma=2.2932
+  Özellik sayısı (one-hot sonrası): 36
+  Özellikler: time_delta, frame_len, datarate, dbm_antsignal, duration, cck, fc_frag, fc_retry, fc_pwrmgt, fc_moredata, fc_protected, wlan_frag, type_subtype=0x00, type_subtype=0x01, type_subtype=0x02, type_subtype=0x03, type_subtype=0x04, type_subtype=0x05, type_subtype=0x08, type_subtype=0x0a, type_subtype=0x0b, type_subtype=0x0c, type_subtype=0x0d, type_subtype=0x18, type_subtype=0x19, type_subtype=0x1a, type_subtype=0x1b, type_subtype=0x1c, type_subtype=0x1d, type_subtype=0x20, type_subtype=0x24, type_subtype=0x28, type_subtype=0x2c, fc_ds=0x00, fc_ds=0x01, fc_ds=0x02
+  Sınıf ağırlıkları (eğitim kısmı): normal=0.274, flooding=9.740, injection=6.755, impersonation=9.852
+
+[  49.7 sn] === 5. Sızıntı ve kalite kontrolleri ===
+  [TAMAM] Satır kaybı yok — eğitim 1,795,575, test 575,643
+  [TAMAM] Özellik matrisinde NaN/sonsuz yok
+  [TAMAM] Girdide etiket, zaman veya çıkarılan sütun yok
+  [TAMAM] Ölçekleyici yalnızca eğitim kısmından (eğitim kısmında ort≈0, sapma≈1)
+  Bilgi: ölçeklenmiş sütunların ortalaması — doğrulama: time_delta=-0.025, frame_len=-0.031, datarate=-0.008, dbm_antsignal=-0.054, duration=-0.081 | test: time_delta=-0.162, frame_len=0.003, datarate=0.114, dbm_antsignal=-0.074, duration=-0.253
+  [TAMAM] Eğitim kısmı ile doğrulama aynı segmentte değil
+
+[  50.3 sn] === 6. Kayıt ===
+  C:\Users\ksyar\Desktop\AWID_Proje\data\processed\train: X (1795575, 36), y, split, segment, episode, time_epoch
+  C:\Users\ksyar\Desktop\AWID_Proje\data\processed\test: X (575643, 36), y, split, segment, episode, time_epoch
+  C:\Users\ksyar\Desktop\AWID_Proje\data\processed\meta.json
+
+[  50.7 sn] === ÖZET ===
+  20 kontrolden 20 tanesi TAMAM, 0 HATA

@@ -1,0 +1,9 @@
+# PyTorch ayrıca kurulur (ekran kartı destekli):
+#   pip install torch --index-url https://download.pytorch.org/whl/cu128
+numpy
+pandas
+scikit-learn
+pyarrow
+matplotlib
+tqdm
+pyyaml

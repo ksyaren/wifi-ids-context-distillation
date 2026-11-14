@@ -1,0 +1,70 @@
+İŞLENMİŞ VERİNİN BAĞIMSIZ DOĞRULAMASI
+Proje: C:\Users\ksyar\Desktop\AWID_Proje
+
+1. Dosyalar ve biçim
+  [TAMAM] train: tüm dosyalar 1,795,575 satır
+  [TAMAM] train: X 36 sütun, float32 — (1795575, 36), float32
+  [TAMAM] train: NaN / sonsuz yok
+  [TAMAM] test: tüm dosyalar 575,643 satır
+  [TAMAM] test: X 36 sütun, float32 — (575643, 36), float32
+  [TAMAM] test: NaN / sonsuz yok
+  [TAMAM] meta.json: özellik grupları tüm sütunları bir kez kapsıyor
+
+2. Ham veri değişmemiş mi (SHA-256)
+  [TAMAM] train: ham dosya ön işlemedeki dosyayla aynı
+  [TAMAM] test: ham dosya ön işlemedeki dosyayla aynı
+
+3. Ham dosyadan sıfırdan yeniden hesaplama ve satır satır karşılaştırma
+  [TAMAM] train: etiketler ham dosyayla birebir aynı (her satır) — 0 farklı
+  [TAMAM] train: zaman damgaları ham dosyayla aynı ve sıralı
+  [TAMAM] train: X ham veriden bağımsız hesaplananla aynı (her hücre, tolerans 1e-4) — en büyük fark 2.19e-07 (satır 17113, sütun dbm_antsignal)
+  [TAMAM] train: satır kayması yok (kaydırılmış karşılaştırma belirgin farklı) — kaydırılmışta en büyük fark 6.73
+  [TAMAM] test: etiketler ham dosyayla birebir aynı (her satır) — 0 farklı
+  [TAMAM] test: zaman damgaları ham dosyayla aynı ve sıralı
+  [TAMAM] test: X ham veriden bağımsız hesaplananla aynı (her hücre, tolerans 1e-4) — en büyük fark 2.26e-07 (satır 542723, sütun dbm_antsignal)
+  [TAMAM] test: satır kayması yok (kaydırılmış karşılaştırma belirgin farklı) — kaydırılmışta en büyük fark 6.64
+
+4. Bölme, segment, epizot
+  [TAMAM] Bölme listesi kuraldan yeniden hesaplananla aynı
+  [TAMAM] Segment numaraları yeniden hesaplananla aynı
+  [TAMAM] Test dosyasında bölme kodu hep 2, segment hep 0
+  [TAMAM] En kısa segment en büyük pencereden (128) uzun — en kısa segment 13,467 çerçeve
+  [TAMAM] train: epizot numaraları yeniden hesaplananla aynı
+  [TAMAM] test: epizot numaraları yeniden hesaplananla aynı
+                eğitim  doğrulama    test
+normal         1391845     241345  530785
+flooding         39174       9310    8097
+injection        56485       8894   16682
+impersonation    38731       9791   20079
+  Saldırı içeren doğrulama dilimi sayısı: flooding=6, injection=5, impersonation=2
+
+5. Sızıntı: ayarlar yalnızca eğitim kısmından mı öğrenilmiş?
+  [TAMAM] Ölçekleyici time_delta: eğitim kısmının istatistiği — meta ort 6.294445 | eğitim kısmı 6.294445 | tüm eğitim dosyası 6.288542 | test 6.034579
+  [TAMAM] Ölçekleyici frame_len: eğitim kısmının istatistiği — meta ort 5.202883 | eğitim kısmı 5.202883 | tüm eğitim dosyası 5.195953 | test 5.207447
+  [TAMAM] Ölçekleyici datarate: eğitim kısmının istatistiği — meta ort 2.433061 | eğitim kısmı 2.433061 | tüm eğitim dosyası 2.431212 | test 2.606133
+  [TAMAM] Ölçekleyici dbm_antsignal: eğitim kısmının istatistiği — meta ort -28.023851 | eğitim kısmı -28.023851 | tüm eğitim dosyası -28.106061 | test -28.773537
+  [TAMAM] Ölçekleyici duration: eğitim kısmının istatistiği — meta ort 2.750183 | eğitim kısmı 2.750183 | tüm eğitim dosyası 2.722361 | test 2.170277
+  [TAMAM] dbm_antsignal doldurma değeri = eğitim kısmının medyanı — -25.0
+  [TAMAM] type_subtype kategorileri = eğitim kısmında görülenler — 21 kategori
+  [TAMAM] fc_ds kategorileri = eğitim kısmında görülenler — 3 kategori
+  [TAMAM] Sınıf ağırlıkları eğitim kısmından — normal=0.274, flooding=9.740, injection=6.755, impersonation=9.852
+  [TAMAM] Girdi sütunlarında etiket/zaman/çıkarılan sütun yok
+
+6. Değer aralıkları ve yapı
+  [TAMAM] train: type_subtype one-hot her satırda tam 1 kategori
+  [TAMAM] train: fc_ds one-hot her satırda tam 1 kategori
+  test: type_subtype one-hot toplamı 1 olan satır %100.000 (0 olan = eğitimde görülmeyen kategori: 0)
+  test: fc_ds one-hot toplamı 1 olan satır %100.000 (0 olan = eğitimde görülmeyen kategori: 0)
+  [TAMAM] İkili sütunlar yalnızca 0/1 (eğitim ve test)
+  [TAMAM] Eğitim kısmında sabit (bilgi taşımayan) sütun yok
+  [TAMAM] Ölçeklenmiş sürekli sütunlarda aşırı uç değer yok (|z| < 10) — en büyük |z| = 4.92
+  Ölçeklenmiş sürekli sütunlar (ortalama, min, max):
+               eğitim_ort  eğitim_min  eğitim_max  doğrulama_ort  doğrulama_min  doğrulama_max  test_ort  test_min  test_max
+özellik                                                                                                                     
+time_delta            0.0       -3.92        4.03         -0.025          -3.49           3.97    -0.162     -3.92      4.02
+frame_len            -0.0       -1.01        1.46         -0.031          -1.01           1.46     0.003     -1.01      1.46
+datarate             -0.0       -1.15        1.04         -0.008          -1.15           1.04     0.114     -1.15      1.04
+dbm_antsignal         0.0       -4.23        2.17         -0.054          -4.23           1.87    -0.074     -4.92      1.87
+duration             -0.0       -1.20        2.98         -0.081          -1.20           2.82    -0.253     -1.20      2.98
+
+ÖZET: 38 kontrolden 38 TAMAM, 0 HATA

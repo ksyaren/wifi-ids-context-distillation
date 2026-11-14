@@ -1,0 +1,23 @@
+# AWID-CLS-R ön işleme ayarları
+# Yollar proje klasörüne (AWID_Proje) göredir. Colab'da yalnızca bu bölümü değiştirmen yeterli.
+paths:
+  train_file: "data/original raw/AWID-CLS-R-Trn/AWID-CLS-R-Trn/1"
+  test_file: "data/original raw/AWID-CLS-R-Tst/AWID-CLS-R-Tst/1"
+  column_names: "data/awid2_sutun_adlari.txt"
+  out_dir: "data/processed"
+  report: "results/00_veri/preprocess_report.txt"
+
+selection:
+  missing_threshold: 0.5      # bir sütunun en az %50'si "?" ise sütun silinir (yalnızca eğitimden hesaplanır)
+
+split:
+  n_blocks: 20                # eğitim dosyası 20 ardışık zaman bloğuna bölünür
+  val_fraction: 0.15          # her bloğun son %15'i doğrulama
+
+episode:
+  gap_seconds: 60             # aynı saldırı sınıfında 60 sn'den uzun ara → yeni epizot
+
+# Tablo 4 (Sadia ve ark., 2024) ve resmi dosyalar: kontrol için beklenen sayılar
+expected_counts:
+  train: {normal: 1633190, flooding: 48484, injection: 65379, impersonation: 48522}
+  test:  {normal: 530785, flooding: 8097, injection: 16682, impersonation: 20079}
