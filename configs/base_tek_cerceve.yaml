@@ -1,0 +1,23 @@
+# Tek çerçeve modelleri için ortak ayarlar (egitim_tarifi.md)
+data:
+  proc_dir: data/processed
+train:
+  epochs: 100               # üst sınır; erken durdurma genellikle çok daha önce durdurur
+  batch_size: 1024
+  lr: 1.0e-3
+  weight_decay: 0.01
+  warmup_epochs: 0.1        # ilk epoch'un %10'u ısınma
+  lr_schedule: plateau      # başarıya göre azaltma (cosine da seçilebilir)
+  plateau_factor: 0.5       # doğrulama makro F1 iyileşmezse öğrenme oranı yarıya
+  plateau_patience: 2       # 2 epoch iyileşme yoksa
+  min_lr: 1.0e-5
+  grad_clip: 1.0
+  label_smoothing: 0.0
+  class_weights: true       # eğitim kısmından (meta.json)
+  amp: true                 # karışık duyarlık (yalnızca GPU'da)
+  patience: 8               # erken durdurma: 8 epoch iyileşme yoksa dur (öğrenme oranı en az 2 kez düşmüş olur)
+  min_delta: 1.0e-4
+  log_every: 50             # her 50 adımda bir adım kaydı
+  train_eval_subset: 200000 # eğitim–doğrulama farkı için sabit alt örnek
+  deterministic: true
+  shuffle_labels: false

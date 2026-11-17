@@ -24,7 +24,13 @@ pip install -r requirements.txt
 | Ön işleme | `python src/preprocess.py` | `data/processed/`, `results/00_veri/preprocess_report.txt` |
 | Bağımsız doğrulama | `python src/verify_processed.py` | `results/00_veri/verify_report.txt` |
 | Sinyal/kestirme kontrolü | `python src/check_signal.py` | `results/00_veri/signal_report.txt` |
-| Eğitim | (hazırlanıyor) | `results/runs/Exx_.../` |
+| E01 ağaç modeli (5 seed) | `.\scripts\run_E01.ps1` | `results/runs/E01_agac/` |
+| E02 karıştırılmış etiket | `.\scripts\run_E02.ps1` | `results/runs/E02_karisik_etiket/` |
+| E03 damıtmasız CNN (2 varyant × 5 seed) | `.\scripts\run_E03.ps1` | `results/runs/E03_cnn_damitmasiz/` |
+| Tek eğitim | `python src/train.py --config configs/<dosya>.yaml --seed 0` | `results/runs/<deney>/<varyant>/seed0/` |
+| Yarıda kalanı sürdür | aynı komut + `--resume` | |
+| Raporu yeniden üret | `python src/plots.py <eğitim klasörü>` | `rapor.html`, `plots/` |
+| Seed özetleri | `python src/summarize.py` | `ozet/`, `results/karsilastirma/` |
 
 ## Klasörler
 

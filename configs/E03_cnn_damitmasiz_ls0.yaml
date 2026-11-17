@@ -1,0 +1,11 @@
+inherit: base_tek_cerceve.yaml
+exp_id: E03
+name: cnn_damitmasiz
+variant: ls0
+description_en: "Sadia-scale adapted CNN, no distillation, no label smoothing."
+description: "Sadia ölçeğinde uyarlanmış CNN, damıtmasız, etiket yumuşatma yok."
+model:
+  type: cnn
+  dropout: 0.2
+train:
+  label_smoothing: 0.0

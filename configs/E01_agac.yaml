@@ -1,0 +1,14 @@
+exp_id: E01
+name: agac
+variant: main
+description_en: "Reference: HistGradientBoosting, single frame, no distillation, class-balanced weights, L2 = 1, number of trees selected on validation."
+description: "Referans: HistGradientBoosting, tek çerçeve, damıtmasız, sınıf dengeli ağırlık, L2 = 1, ağaç sayısı doğrulamaya göre seçilir."
+data:
+  proc_dir: data/processed
+model:
+  type: hgb
+  max_iter: 200
+  learning_rate: 0.1
+  max_leaf_nodes: 31
+  l2: 1.0           # L2 düzenlileştirme: 0 iken bazı seed'lerde ~100. ağaçtan sonra eğitim çöküyordu (sayısal kararsızlık)
+  eval_every: 10    # ağaç sayısı doğrulama makro F1'e göre seçilir (erken durdurmanın karşılığı)

@@ -1,0 +1,12 @@
+inherit: base_tek_cerceve.yaml
+exp_id: E02
+name: karisik_etiket
+variant: cnn
+description_en: "Leakage check: training labels randomly permuted; validation loss should stay at ln(4) ≈ 1.386."
+description: "Sızıntı kontrolü: eğitim etiketleri rastgele karıştırılır. Model hiçbir şey öğrenemediği için doğrulama kaybı ln(4) ≈ 1,386 civarında kalmalı; makro F1 her şeye normal demek düzeyinde (~0,25–0,30) olmalı. Belirgin şekilde yüksekse veri hattında sızıntı var."
+model:
+  type: cnn
+  dropout: 0.2
+train:
+  epochs: 10
+  shuffle_labels: true
