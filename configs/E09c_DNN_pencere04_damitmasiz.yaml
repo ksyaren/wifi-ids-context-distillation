@@ -1,0 +1,8 @@
+inherit: E08_dnn_w16_damitmasiz.yaml
+exp_id: E09c
+name: DNN_pencere_izgarasi
+variant: DNN_pencere04_damitmasiz
+description_en: "Window grid: the same DNN hidden layers as E08 (256-128-64), input = flattened window of 4 frames plus a validity channel (past only, within segment); no distillation."
+description: "Pencere ızgarası: E08 ile aynı DNN gizli katmanları, girdi = 4 çerçevelik düzleştirilmiş pencere; damıtmasız."
+model:
+  window: 4

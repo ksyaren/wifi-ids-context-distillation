@@ -1,0 +1,21 @@
+# Bağlam modeli (Transformer) için ortak ayarlar — egitim_tarifi.md
+inherit: base_tek_cerceve.yaml
+description_en: "Context model: pre-LN Transformer (4 layers, d=128, 8 heads) over the current frame and the previous W-1 frames (past only, never crossing segment boundaries)."
+# Bağlam modeli yalnızca eğitimde kullanılır (sahaya çıkmaz) → boyutu saha maliyetini etkilemez;
+# olabildiğince güçlü olması tercih edilir. Ayrıca küçük model büyük pencereleri haksız yere kötü gösterebilir.
+model:
+  type: context
+  d_model: 128
+  n_heads: 8
+  n_layers: 4
+  dim_ff: 256
+  dropout: 0.1
+train:
+  batch_size: 512
+  lr: 5.0e-4
+  warmup_epochs: 1.0          # Transformer için ilk epoch boyunca ısınma
+  label_smoothing: 0.1        # damıtmasız karşılaştırma noktasıyla (ls01) tutarlı
+  epochs: 40                  # üst sınır (erken durdurma genellikle önce durdurur)
+  patience: 6                 # 6 epoch iyileşme yoksa dur
+  plateau_patience: 2
+  eval_batch_tokens: 131072   # değerlendirme batch'i = 131072 / W (dikkat belleği için)

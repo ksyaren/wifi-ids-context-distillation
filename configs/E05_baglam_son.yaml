@@ -1,0 +1,8 @@
+inherit: base_baglam.yaml
+exp_id: E05
+name: baglam_son
+variant: W128
+description_en: "Final context model (window W = 128), selected in E04; 5 seeds. Source of soft labels for distillation."
+description: "Son bağlam modeli (W = 128, E04'te seçildi); 5 seed. Damıtma için yumuşak etiket kaynağı."
+model:
+  window: 128

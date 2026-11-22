@@ -1,0 +1,8 @@
+inherit: base_baglam.yaml
+exp_id: E04
+name: baglam
+variant: W064
+description_en: "Context model, window W = 64 frames (about 128 ms at 499 frames/s)."
+description: "Bağlam modeli, pencere W = 64 çerçeve."
+model:
+  window: 64

@@ -1,0 +1,8 @@
+inherit: E07_tcn16_damitmasiz.yaml
+exp_id: E09a
+name: TCN_pencere_izgarasi
+variant: TCN_pencere64_damitmasiz
+description_en: "Window grid: the same temporal CNN as E07 (78,852 parameters, causal dilated convolutions 1/2/4 + mean over the window), window = 64 frames (past only, within segment); no distillation."
+description: "Pencere ızgarası: E07 ile aynı zamansal CNN (78.852 parametre), pencere = 64 çerçeve; damıtmasız."
+model:
+  window: 64

@@ -1,0 +1,8 @@
+inherit: E05b_baglam_ls0.yaml
+exp_id: E11
+name: Transformer_pencere_kontrolu
+variant: Transformer_pencere64_ls0
+description_en: "Window control for the context model: identical to E05b (pre-LN Transformer, 4 layers, d=128, label smoothing 0, same selection rule) except window = 64 frames. Separates the effect of history length from model capacity."
+description: "Pencere kontrolü: E05b ile tamamen aynı (Transformer, ls 0, aynı seçim kuralı), yalnızca pencere = 64 çerçeve. W128'in üstünlüğü pencereden mi model büyüklüğünden mi, ayırmak için."
+model:
+  window: 64

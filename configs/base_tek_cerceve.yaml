@@ -21,3 +21,7 @@ train:
   train_eval_subset: 200000 # eğitim–doğrulama farkı için sabit alt örnek
   deterministic: true
   shuffle_labels: false
+  # Model seçimi (en iyi epoch / erken durdurma / öğrenme oranı azaltma): doğrulamada olup eğitim kısmında hiç
+  # görülmeyen (sınıf, çerçeve alt türü) çiftleri seçim ölçütünden çıkarılır (17 Kasım 2026 kararı, deney günlüğü).
+  # Yalnızca etiket + çerçeve türüne bakar; bu veride (Flooding, Probe Response) = 1.558 çerçeve.
+  selection_exclude_unseen_forms: true

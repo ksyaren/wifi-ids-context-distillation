@@ -1,0 +1,10 @@
+inherit: base_baglam.yaml
+exp_id: E05b
+name: baglam_ls0
+variant: W128
+description_en: "Context model (W = 128) trained WITHOUT label smoothing; source of soft labels for distillation (label smoothing erases inter-class information in the teacher's outputs, Müller et al. 2019)."
+description: "Bağlam modeli (W = 128), etiket yumuşatmasız; damıtma için yumuşak etiket kaynağı. E05 (ls 0,1) raporlanan bağlam modeli olarak kalır."
+model:
+  window: 128
+train:
+  label_smoothing: 0.0

@@ -1,0 +1,10 @@
+inherit: E10_LSTM_tekcerceve_damitmasiz.yaml
+exp_id: E09b
+name: LSTM_pencere_izgarasi
+variant: LSTM_pencere16_damitmasiz
+description_en: "Window grid: LSTM (128 units, ~86k parameters) reading the current frame and the previous 15 frames in time order (past only, within segment), one frame per step plus a validity channel; output = state at the current frame; no distillation."
+description: "Çerçeveleri zaman içinde sırayla okuyan LSTM (128 birim, ~86k parametre), 16 çerçeve; damıtmasız."
+model:
+  type: lstm_win
+  window: 16
+  hidden: 128

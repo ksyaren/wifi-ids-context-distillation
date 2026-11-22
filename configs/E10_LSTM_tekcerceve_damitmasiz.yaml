@@ -1,0 +1,9 @@
+inherit: E03_cnn_damitmasiz_ls01.yaml
+exp_id: E10
+name: LSTM_tekcerceve
+variant: LSTM_tekcerceve_damitmasiz
+description_en: "LSTM (64 units) reading the 36 features of a single frame as a sequence, as in the RNN-LSTM of Sadia et al.; same training settings as the CNN ls01 baseline; no distillation."
+description: "LSTM (64 birim), tek çerçevenin 36 özelliğini dizi gibi okur (Sadia'daki gibi); CNN ls01 ile aynı ayarlar; damıtmasız."
+model:
+  type: lstm
+  dropout: 0.2

@@ -128,6 +128,8 @@ def main():
     ap.add_argument("--max_rows", type=int, default=None, help="yalnızca kod denemesi için")
     ap.add_argument("--epochs", type=int, default=None, help="yalnızca kod denemesi için")
     ap.add_argument("--no_report", action="store_true")
+    ap.add_argument("--benchmark", action="store_true",
+                    help="hız ölçümü: birkaç yüz adım eğitip epoch süresini tahmin eder, hiçbir şey kaydetmez")
     args = ap.parse_args()
 
     cfg = load_config(args.config)
@@ -138,9 +140,7 @@ def main():
     out = run_dir_for(cfg, seed)
     if args.max_rows:
         out = out.parent / f"{out.name}_deneme"
-    for sub in ["preds", "checkpoints", "plots"]:
-        (out / sub).mkdir(parents=True, exist_ok=True)
-    if (out / "summary.json").exists():
+    if (out / "summary.json").exists() and not args.benchmark:
         print(f"Bu eğitim zaten tamamlanmış: {out}\n(Yeniden çalıştırmak için bu klasörü sil.)")
         return
 
@@ -152,8 +152,10 @@ def main():
     data = ProcessedData(cfg["data"]["proc_dir"], "train", device=device, max_rows=args.max_rows)
     meta = data.meta
     idx_tr, idx_va = data.indices(0), data.indices(1)
-    is_ctx = cfg["model"]["type"] == "context"
+    is_ctx = cfg["model"]["type"] in ("context", "tcn", "dnn_win", "lstm_win")   # pencere girdisi alan modeller
     W = cfg["model"].get("window", 1)
+    # Değerlendirme batch'i: pencereli modelde dikkat belleği W² ile büyüdüğü için W'ye göre küçültülür
+    EVAL_BS = max(128, int(T.get("eval_batch_tokens", 131072)) // W) if is_ctx else 8192
 
     # Eğitimde kullanılacak etiketler (E02: karıştırılmış etiket testi → yalnızca eğitim kısmı karıştırılır)
     y_used = data.y_t.clone()
@@ -163,6 +165,19 @@ def main():
         y_np = data.y.copy()
         y_np[idx_tr] = data.y[perm]
         y_used = torch.from_numpy(y_np).to(device)
+
+    # Model seçimi (en iyi epoch, erken durdurma, öğrenme oranı azaltma) için doğrulama maskesi.
+    # "selection_exclude_unseen_forms": doğrulamada olup eğitim kısmında HİÇ görülmeyen (sınıf, çerçeve alt türü)
+    # çiftlerine ait çerçeveler seçim ölçütünden çıkarılır. Kural yalnızca etiket ve çerçeve türüne bakar,
+    # tahminlere bakmaz. Bu çerçeveler raporlarda ayrıca ölçülmeye devam eder (summary.json → selection).
+    ts_cols = torch.as_tensor(meta["feature_groups"]["type_subtype"], device=device)
+    ts_cats = np.array(meta["transforms"]["categories"]["type_subtype"])
+    ts_all = ts_cats[data.X[:, ts_cols].argmax(1).cpu().numpy()].astype(np.int64)
+    pair = data.y * 1000 + ts_all
+    unseen_pair = ~np.isin(pair[idx_va], np.unique(pair[idx_tr]))
+    sel_rule = bool(T.get("selection_exclude_unseen_forms", False))
+    sel_mask = ~unseen_pair if sel_rule else np.ones(len(idx_va), dtype=bool)
+    excluded_pairs = sorted({(CLASSES[int(c)], hex(int(t))) for c, t in zip(data.y[idx_va][unseen_pair], ts_all[idx_va][unseen_pair])})
 
     cw = torch.tensor(meta["class_weights"], dtype=torch.float32, device=device) if T.get("class_weights", True) else None
 
@@ -178,6 +193,9 @@ def main():
         assert len(teacher) == data.n, "yumuşak etiket sayısı veriyle uyuşmuyor"
         teacher = teacher.to(device)
         Tk, alpha = float(D["temperature"]), float(D["alpha"])
+        # Öğretmen terimine de sınıf ağırlığı (gerçek sınıfın ağırlığı) uygulanır; aksi halde α büyüdükçe
+        # dengesiz veri önlemi devre dışı kalır ve damıtmanın etkisi sınıf ağırlığının kaybından ayırt edilemez.
+        kd_weighted = bool(D.get("class_weighted", True)) and cw is not None
 
     def inputs(idx):
         return data.windows(idx, W) if is_ctx else (data.frames(idx),)
@@ -224,8 +242,15 @@ def main():
         if plateau is not None and "plateau" in ck:
             plateau.load_state_dict(ck["plateau"])
         start_epoch, best, best_epoch, bad = ck["epoch"] + 1, ck["best"], ck["best_epoch"], ck["bad"]
-        torch.set_rng_state(ck["rng_cpu"])
+        torch.set_rng_state(ck["rng_cpu"].cpu())
         print(f"Kaldığı yerden devam: epoch {start_epoch}")
+
+    if args.benchmark:
+        _benchmark(model, opt, sched, scaler, ce, inputs, y_used, idx_tr, idx_va, T, device, use_amp,
+                   steps_per_epoch, EVAL_BS, W if is_ctx else None)
+        return
+    for sub in ["preds", "checkpoints", "plots"]:
+        (out / sub).mkdir(parents=True, exist_ok=True)
 
     # ---- kimlik kaydı -------------------------------------------------------
     rows, n_params = param_table(model)
@@ -243,14 +268,16 @@ def main():
         "soft_labels_sha256": sha256_file(tp) if D else None,
     })
     np.savez(out / "val_meta.npz", idx=idx_va, y=data.y[idx_va], segment=data.segment[idx_va],
-             episode=data.episode[idx_va], time_epoch=data.time_epoch[idx_va])
+             episode=data.episode[idx_va], time_epoch=data.time_epoch[idx_va],
+             unseen_form=unseen_pair, selection_mask=sel_mask)
 
     steps_log = CsvLog(out / "steps.csv", resume=args.resume)
     epochs_log = CsvLog(out / "epochs.csv", resume=args.resume)
 
     # ---- tahmin yardımcıları -----------------------------------------------
     @torch.no_grad()
-    def predict(idx_np, bs=8192):
+    def predict(idx_np, bs=None):
+        bs = bs or EVAL_BS
         model.eval()
         outs = []
         for b in batch_iterator(idx_np, bs, shuffle=False, device=device):
@@ -287,8 +314,13 @@ def main():
             logits = logits.float()
             l_ce = ce(logits, y_used[b])
             if teacher is not None:
-                l_kd = F.kl_div(F.log_softmax(logits / Tk, 1), F.softmax(teacher[b] / Tk, 1),
-                                reduction="batchmean") * Tk * Tk
+                q_t = F.softmax(teacher[b] / Tk, 1)
+                kl = (q_t * (torch.log(q_t.clamp_min(1e-12)) - F.log_softmax(logits / Tk, 1))).sum(1)
+                if kd_weighted:
+                    w_kd = cw[y_used[b]]
+                    l_kd = (w_kd * kl).sum() / w_kd.sum() * Tk * Tk
+                else:
+                    l_kd = kl.mean() * Tk * Tk
                 loss = alpha * l_kd + (1 - alpha) * l_ce
             else:
                 l_kd = torch.zeros((), device=device)
@@ -312,6 +344,8 @@ def main():
 
         # ---- epoch sonu ölçümleri --------------------------------------------
         prob_va, vl_w, vl_u, mv = eval_set(idx_va, data.y_t)
+        msel = frame_metrics(data.y[idx_va][sel_mask], prob_va[sel_mask])
+        sel_f1 = msel["macro_f1"]
         _, sl_w, _, ms = eval_set(idx_sub, y_used)
         np.save(out / "preds" / f"val_e{epoch:02d}.npy", prob_va.astype(np.float16))
         torch.save(model.state_dict(), out / "checkpoints" / f"epoch_{epoch:02d}.pt")
@@ -323,6 +357,9 @@ def main():
                "gpu_peak_mb": torch.cuda.max_memory_allocated() / 2**20 if device.type == "cuda" else 0}
         row.update({f"val_{k}": v for k, v in mv.items() if k != "confusion"})
         row.update({f"trainsub_{k}": v for k, v in ms.items() if k != "confusion"})
+        row["val_sel_macro_f1"] = sel_f1
+        row.update({f"val_sel_{c}_f1": msel[f"{c}_f1"] for c in CLASSES})
+        row["val_unseen_form_pred_normal"] = int((prob_va[unseen_pair].argmax(1) == 0).sum())
         if teacher is not None:
             with torch.no_grad():
                 st = predict(idx_sub).argmax(1)
@@ -332,10 +369,10 @@ def main():
         with open(out / "confusion_by_epoch.jsonl", "a", encoding="utf-8") as f:
             f.write(f'{{"epoch": {epoch}, "val": {mv["confusion"]}}}\n')
 
-        lr_reduced = plateau.step(mv["macro_f1"]) if plateau is not None else False
-        improved = mv["macro_f1"] > best + T.get("min_delta", 1e-4)
+        lr_reduced = plateau.step(sel_f1) if plateau is not None else False
+        improved = sel_f1 > best + T.get("min_delta", 1e-4)
         if improved:
-            best, best_epoch, bad = mv["macro_f1"], epoch, 0
+            best, best_epoch, bad = sel_f1, epoch, 0
             torch.save(model.state_dict(), out / "checkpoints" / "best.pt")
         else:
             bad += 1
@@ -346,17 +383,20 @@ def main():
         f1s = " ".join(f"{c[:5]}={mv[f'{c}_f1']:.3f}" for c in CLASSES)
         print(f"epoch {epoch:2d} | {row['epoch_sec']:5.0f} sn | eğitim kaybı {row['train_loss']:.4f} | "
               f"doğr. kaybı {vl_w:.4f} | doğr. makro F1 {mv['macro_f1']:.4f} ({f1s}) | "
-              f"eğitim-alt makro F1 {ms['macro_f1']:.4f}" + ("  *en iyi*" if improved else ""))
+              f"eğitim-alt makro F1 {ms['macro_f1']:.4f}"
+              + (f" | seçim F1 {sel_f1:.4f}" if sel_rule else "") + ("  *en iyi*" if improved else ""))
         if lr_reduced:
             print(f"         öğrenme oranı düşürüldü → {opt.param_groups[0]['lr']:.2e} (sonraki epoch'tan itibaren)")
         if bad >= T.get("patience", 5):
-            print(f"Erken durdurma: {T.get('patience', 5)} epoch boyunca iyileşme yok.")
+            print(f"Erken durdurma: {T.get('patience', 5)} epoch boyunca iyileşme yok"
+                  + (" (seçim ölçütü: görülmemiş biçimler hariç makro F1)." if sel_rule else "."))
             break
 
     # ---- en iyi modelle son ölçümler ---------------------------------------
     model.load_state_dict(torch.load(out / "checkpoints" / "best.pt", map_location=device))
     prob_va, vl_w, vl_u, mv = eval_set(idx_va, data.y_t)
     np.save(out / "preds" / "val_best.npy", prob_va.astype(np.float16))
+    msel = frame_metrics(data.y[idx_va][sel_mask], prob_va[sel_mask])
     pred = prob_va.argmax(1)
     sl = slice_metrics(data.y[idx_va], pred, data.segment[idx_va], data.episode[idx_va], data.time_epoch[idx_va])
     _write_rows(out / "slices.csv", sl)
@@ -384,7 +424,8 @@ def main():
     last_only = None
     if is_ctx:
         @torch.no_grad()
-        def predict_last_only(idx_np, bs=8192):
+        def predict_last_only(idx_np, bs=None):
+            bs = bs or EVAL_BS
             model.eval()
             outs = []
             for b in batch_iterator(idx_np, bs, shuffle=False, device=device):
@@ -412,20 +453,34 @@ def main():
         "slices_detected": {c: f"{sum(r['detected'] for r in sl if r['class'] == c)}/{sum(1 for r in sl if r['class'] == c)}"
                             for c in CLASSES[1:]},
         "last_frame_only_ablation": last_only,
+        "selection": {
+            "rule": ("macro-F1 on validation excluding (class, frame subtype) pairs never seen in the training part"
+                     if sel_rule else "macro-F1 on all validation frames"),
+            "exclude_unseen_forms": sel_rule,
+            "unseen_form_pairs": [list(p) for p in excluded_pairs],
+            "n_unseen_form_frames": int(unseen_pair.sum()),
+            "n_selection_frames": int(sel_mask.sum()),
+            "val_selection": {k: v for k, v in msel.items() if k != "confusion"},
+            "unseen_form_predicted_as": {c: int((pred[unseen_pair] == i).sum()) for i, c in enumerate(CLASSES)},
+        },
         "debug_max_rows": args.max_rows,
     }
     write_json(out / "summary.json", summary)
     if not args.max_rows:
         reg = {"exp_id": cfg["exp_id"], "name": cfg["name"], "variant": cfg.get("variant", "main"), "seed": seed,
                "date": now(), "model": cfg["model"]["type"], "best_epoch": best_epoch, "epochs_run": epoch,
-               "val_macro_f1": round(mv["macro_f1"], 4),
+               "val_macro_f1": round(mv["macro_f1"], 4), "val_sel_macro_f1": round(msel["macro_f1"], 4),
+               "selection_rule": "excl_unseen_forms" if sel_rule else "all_val",
+               "teacher": Path(D["soft_labels"]).parent.name if D else "", "T": D["temperature"] if D else "",
+               "alpha": D["alpha"] if D else "",
                **{f"val_{c}_f1": round(mv[f"{c}_f1"], 4) for c in CLASSES},
                "val_normal_far": round(mv["normal_far"], 5) if "normal_far" in mv else "",
                "val_binary_far": round(mv["binary_far"], 5),
                "trainsub_macro_f1": round(mtr["macro_f1"], 4), "n_params": n_params,
                "minutes": round(summary["total_minutes"], 1), "folder": str(out.relative_to(PROJECT_ROOT))}
         append_registry(reg)
-    print(f"\nBitti. En iyi epoch {best_epoch}, doğrulama makro F1 {mv['macro_f1']:.4f}. "
+    print(f"\nBitti. En iyi epoch {best_epoch}, doğrulama makro F1 {mv['macro_f1']:.4f}"
+          f" (seçim F1 {msel['macro_f1']:.4f}; görülmemiş biçim çerçeveleri {int(unseen_pair.sum())}). "
           f"Süre {summary['total_minutes']:.1f} dk.\nKlasör: {out}")
 
     if not args.no_report:
@@ -435,6 +490,52 @@ def main():
             print(f"Rapor: {out / 'rapor.html'}")
         except Exception as e:  # rapor hatası eğitimi geçersiz kılmaz
             print(f"UYARI: rapor üretilemedi ({e}). Sonra 'python src/plots.py {out}' ile tekrar deneyin.")
+
+
+def _benchmark(model, opt, sched, scaler, ce, inputs, y_used, idx_tr, idx_va, T, device, use_amp,
+               steps_per_epoch, eval_bs, W, n_steps=200):
+    """Hız ölçümü: n_steps eğitim adımı + doğrulamanın bir kısmında tahmin; epoch ve eğitim süresini tahmin eder."""
+    model.train()
+    gen = torch.Generator().manual_seed(0)
+    it = batch_iterator(idx_tr, T["batch_size"], shuffle=True, generator=gen, device=device)
+    for i, b in enumerate(it):            # ısınma (ilk adımlar yavaştır)
+        if i == 20:
+            break
+        with torch.autocast(device.type, enabled=use_amp):
+            loss = ce(model(*inputs(b)).float(), y_used[b])
+        opt.zero_grad(); scaler.scale(loss).backward(); scaler.step(opt); scaler.update()
+    if device.type == "cuda":
+        torch.cuda.synchronize(); torch.cuda.reset_peak_memory_stats()
+    t0 = time.time()
+    for i, b in enumerate(it):
+        if i == n_steps:
+            break
+        with torch.autocast(device.type, enabled=use_amp):
+            loss = ce(model(*inputs(b)).float(), y_used[b])
+        opt.zero_grad(); scaler.scale(loss).backward(); scaler.unscale_(opt)
+        torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0); scaler.step(opt); scaler.update()
+    if device.type == "cuda":
+        torch.cuda.synchronize()
+    per_step = (time.time() - t0) / n_steps
+    model.eval()
+    n_eval = min(len(idx_va), eval_bs * 10)
+    t0 = time.time()
+    with torch.no_grad():
+        for b in batch_iterator(idx_va[:n_eval], eval_bs, shuffle=False, device=device):
+            with torch.autocast(device.type, enabled=use_amp):
+                model(*inputs(b))
+    if device.type == "cuda":
+        torch.cuda.synchronize()
+    per_eval_frame = (time.time() - t0) / n_eval
+    epoch_train = per_step * steps_per_epoch
+    epoch_eval = per_eval_frame * (len(idx_va) + T.get("train_eval_subset", 200_000))
+    ep = epoch_train + epoch_eval
+    mem = torch.cuda.max_memory_allocated() / 2**20 if device.type == "cuda" else 0
+    print(f"\nHIZ ÖLÇÜMÜ ({'W=' + str(W) if W else 'tek çerçeve'}, {device}, AMP {use_amp})")
+    print(f"  eğitim adımı: {per_step * 1000:.1f} ms  → eğitim kısmı ~{epoch_train / 60:.1f} dk/epoch")
+    print(f"  değerlendirme: ~{epoch_eval / 60:.1f} dk/epoch (doğrulama + eğitim alt örneği)")
+    print(f"  TOPLAM ~{ep / 60:.1f} dk/epoch | en yüksek GPU belleği {mem:.0f} MB")
+    print(f"  Tahmini eğitim süresi: 15 epoch ≈ {15 * ep / 3600:.1f} sa, 25 epoch ≈ {25 * ep / 3600:.1f} sa, 40 epoch ≈ {40 * ep / 3600:.1f} sa")
 
 
 def _write_rows(path, rows):

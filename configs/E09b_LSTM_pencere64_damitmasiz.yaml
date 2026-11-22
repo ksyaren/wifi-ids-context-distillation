@@ -1,0 +1,8 @@
+inherit: E09b_LSTM_pencere16_damitmasiz.yaml
+exp_id: E09b
+name: LSTM_pencere_izgarasi
+variant: LSTM_pencere64_damitmasiz
+description_en: "Window grid: the same time-ordered LSTM as LSTM_pencere16 (128 units, ~86k parameters), window = 64 frames (past only, within segment); no distillation."
+description: "Pencere ızgarası: LSTM_pencere16 ile aynı zamansal LSTM (~86k parametre), pencere = 64 çerçeve; damıtmasız."
+model:
+  window: 64

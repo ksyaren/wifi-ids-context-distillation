@@ -1,0 +1,11 @@
+inherit: E03_cnn_damitmasiz_ls01.yaml
+exp_id: E07
+name: tcn16
+variant: damitmasiz
+description_en: "Lightweight temporal CNN over the current frame and the previous 15 frames (past only, within segment), ~79k parameters (single-frame CNN: 73k); same training settings as the ls01 CNN baseline; no distillation."
+description: "Son 16 çerçeveye bakan hafif zamansal CNN (~79k parametre), CNN ls01 ile aynı eğitim ayarları, damıtmasız."
+model:
+  type: tcn
+  window: 16
+  channels: 96
+  dropout: 0.2

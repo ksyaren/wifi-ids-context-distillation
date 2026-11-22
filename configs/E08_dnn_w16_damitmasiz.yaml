@@ -1,0 +1,7 @@
+inherit: E08_dnn_tek_damitmasiz.yaml
+variant: w16_damitmasiz
+description_en: "Same DNN hidden layers (256-128-64), input = flattened window of the current frame and the previous 15 frames (past only, within segment) plus a validity channel; no distillation. Tests whether the short-history gain is architecture-independent."
+description: "Aynı DNN gizli katmanları, girdi = 16 çerçevelik pencerenin düzleştirilmiş hali; damıtmasız."
+model:
+  type: dnn_win
+  window: 16

@@ -21,3 +21,13 @@ results/final_test/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Colab güncelleme paketleri (kodun kopyası, büyük)
+*.zip
+
+# Arşivlenmiş eski eğitim klasörleri (results/runs gibi büyük); arşiv CSV'leri izlenir
+results/arsiv/*/
+
+# compare_models.py ölçüt önbelleği ve renk önizlemeleri (yeniden üretilebilir)
+results/karsilastirma/cache/
+results/karsilastirma/onizleme/

@@ -1,0 +1,11 @@
+inherit: E03_cnn_damitmasiz_ls01.yaml
+exp_id: E06
+name: cnn_damitmali
+variant: E05_T2_a09
+description_en: "Sadia-scale CNN (same settings as the ls01 baseline) distilled from the E05 context model (5-seed mean logits), T = 2, alpha = 0.9; teacher term class-weighted."
+description: "CNN ls01 ayarlarıyla, E05 bağlam modelinden damıtma (5 seed logit ortalaması), T = 2, α = 0.9; öğretmen terimi sınıf ağırlıklı."
+distill:
+  soft_labels: results/teacher/E05_baglam_son_W128/logits_mean.npy
+  temperature: 2
+  alpha: 0.9
+  class_weighted: true

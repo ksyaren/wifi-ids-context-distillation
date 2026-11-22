@@ -1,0 +1,9 @@
+inherit: E03_cnn_damitmasiz_ls01.yaml
+exp_id: E08
+name: dnn
+variant: tek_damitmasiz
+description_en: "DNN (256-128-64, own design; Sadia et al. give no details), single frame, same training settings as the CNN ls01 baseline, no distillation."
+description: "DNN (256-128-64), tek çerçeve, CNN ls01 ile aynı eğitim ayarları, damıtmasız."
+model:
+  type: dnn3
+  dropout: 0.2

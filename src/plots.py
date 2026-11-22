@@ -145,14 +145,22 @@ def make_report(run_dir):
             "A large and growing gap between the two macro-F1 curves indicates overfitting.", fig, "02_per_class_f1.png")
 
         fig, axes = plt.subplots(1, 2, figsize=(W2, 2.4))
-        axes[0].plot(e, _col(ep, "val_macro_f1"), color=INK, **mk); _mark_best(axes[0], best)
+        has_sel = "val_sel_macro_f1" in ep[0] and str(ep[0]["val_sel_macro_f1"]) != ""
+        axes[0].plot(e, _col(ep, "val_macro_f1"), color=INK, label="All validation frames", **mk)
+        if has_sel:
+            axes[0].plot(e, _col(ep, "val_sel_macro_f1"), color=INK2, ls="--", lw=1.2,
+                         label="Selection metric (unseen forms excluded)", **mk)
+            axes[0].legend(loc="lower right", fontsize=7)
+        _mark_best(axes[0], best)
         axes[0].set_xlabel("Epoch"); axes[0].set_ylabel("Macro-F1"); axes[0].set_title("(a) Validation macro-F1", loc="left")
         axes[1].plot(e, 100 * _col(ep, "val_normal_far"), color=CC["normal"], label="Normal → attack (multi-class)", **mk)
         axes[1].plot(e, 100 * _col(ep, "val_binary_far"), color=INK2, ls="--", lw=1.2, label="Binary")
         _mark_best(axes[1], best)
         axes[1].set_xlabel("Epoch"); axes[1].set_ylabel("False alarm rate (%)"); axes[1].legend(loc="center right")
         axes[1].set_title("(b) False alarm rate", loc="left")
-        add("3. Macro-F1 and false alarm rate", "False alarm rate: share of truly normal frames classified as an attack.",
+        add("3. Macro-F1 and false alarm rate", "False alarm rate: share of truly normal frames classified as an attack. "
+            + ("The best epoch is chosen with the dashed selection metric: macro-F1 on validation frames whose "
+               "(class, frame subtype) pair also occurs in the training part." if has_sel else ""),
             fig, "03_macro_f1_false_alarm.png")
     if st:
         s_ = _col(st, "step")
@@ -311,7 +319,12 @@ def make_report(run_dir):
             "Per-class drops are in the table below.", fig, "12_feature_importance.png")
 
     # ---- HTML ----------------------------------------------------------------
-    html = _html(run, summ, cfgu, figs, imp, sl, _errors_table(cfgu, vm, y, prob), _confusion_section(cfgu, vm, y, prob))
+    try:
+        op = _operating_section(cfgu, vm, y, prob)
+    except Exception as e:  # analiz bölümü raporu durdurmasın
+        print(f"UYARI: çalışma noktası bölümü üretilemedi ({e})")
+        op = None
+    html = _html(run, summ, cfgu, figs, imp, sl, _errors_table(cfgu, vm, y, prob), _confusion_section(cfgu, vm, y, prob), op)
     (run / "rapor.html").write_text(html, encoding="utf-8")
     return run / "rapor.html"
 
@@ -410,6 +423,75 @@ def _errors_table(cfgu, vm, y, prob, n=25):
     return rows
 
 
+def _operating_section(cfgu, vm, y, prob):
+    """Çalışma noktası analizi (İngilizce): dönem bazında yanlış alarm, eşikten bağımsız ölçütler, eşik ayarı.
+    Hepsi doğrulama tahminlerinden; seçim çerçeveleri = eğitimde görülmeyen (sınıf, çerçeve türü) çiftleri hariç."""
+    from sklearn.metrics import average_precision_score, f1_score, roc_auc_score
+    k = len(CLASSES)
+    p = np.asarray(prob, dtype=np.float64)
+    pred = p.argmax(1)
+    # seçim maskesi: kayıtlıysa onu kullan, değilse aynı kuralı yeniden hesapla
+    if "selection_mask" in vm.files:
+        sel = vm["selection_mask"].astype(bool)
+    else:
+        try:
+            proc = Path(cfgu["config"]["data"]["proc_dir"])
+            proc = proc if proc.is_absolute() else PROJECT_ROOT / proc
+            meta = json.loads((proc / "meta.json").read_text(encoding="utf-8"))
+            cols = meta["feature_groups"]["type_subtype"]
+            cats = np.array(meta["transforms"]["categories"]["type_subtype"])
+            X = np.load(proc / "train" / "X.npy", mmap_mode="r")
+            yy = np.load(proc / "train" / "y.npy"); sp = np.load(proc / "train" / "split.npy")
+            ts = cats[np.asarray(X[:, cols]).argmax(1)].astype(np.int64)
+            pair = yy.astype(np.int64) * 1000 + ts
+            sel = np.isin(pair[vm["idx"]], np.unique(pair[sp == 0]))
+        except Exception:
+            sel = np.ones(len(y), dtype=bool)
+    # dönemler: 1 sn'lik kutuda saldırı çerçevesi var mı
+    b = np.floor(vm["time_epoch"]).astype(np.int64)
+    ub, inv = np.unique(b, return_inverse=True)
+    n = y == 0
+    periods = []
+    def _bin_has(mask):
+        h = np.zeros(len(ub), dtype=bool); h[inv[mask]] = True; return h[inv]
+    under_any = _bin_has(y > 0)
+    for name, m in [("No attack in the same second", n & ~under_any), ("Any attack in the same second", n & under_any)] + \
+                   [(f"{TR[CLASSES[i]]} in the same second", n & _bin_has(y == i)) for i in range(1, k)]:
+        if m.any():
+            periods.append({"Period (normal frames)": name, "Frames": int(m.sum()),
+                            "False alarm rate": f"{100 * (pred[m] > 0).mean():.3f}%",
+                            "Most frequent wrong class": TR[CLASSES[int(np.bincount(pred[m][pred[m] > 0], minlength=k).argmax())]]
+                            if (pred[m] > 0).any() else "-"})
+    # eşikten bağımsız ölçütler
+    ti = []
+    att = y > 0
+    ti.append({"Task": "Attack vs normal (score = 1 − P(Normal))",
+               "ROC-AUC": f"{roc_auc_score(att[sel], 1 - p[sel, 0]):.5f}",
+               "Average precision": f"{average_precision_score(att[sel], 1 - p[sel, 0]):.4f}"})
+    for i in range(k):
+        t = (y == i)[sel]
+        if t.any() and (~t).any():
+            ti.append({"Task": f"{TR[CLASSES[i]]} vs rest", "ROC-AUC": f"{roc_auc_score(t, p[sel, i]):.5f}",
+                       "Average precision": f"{average_precision_score(t, p[sel, i]):.4f}"})
+    sc = 1 - p[:, 0]
+    nu = n & under_any
+    if nu.any() and (att & sel).any():
+        for far in (0.01, 0.001):
+            thr = np.quantile(sc[nu], 1 - far)
+            ti.append({"Task": f"Attack detection rate at {100 * far:g}% false alarms during attacks",
+                       "ROC-AUC": "", "Average precision": f"{(sc[att & sel] > thr).mean():.4f}"})
+    # karar eşiği: P(Normal) tek bir çarpanla ölçeklenir (doğrulamada seçilir)
+    ks = np.linspace(-3, 5, 81)
+    f = []
+    for kk in ks:
+        q = p.copy(); q[:, 0] *= np.exp(kk)
+        f.append(f1_score(y[sel], q[sel].argmax(1), average="macro"))
+    kb = ks[int(np.argmax(f))]
+    thr_rows = [{"Decision rule": "Argmax (as trained)", "Macro-F1 (selection frames)": f"{f1_score(y[sel], pred[sel], average='macro'):.4f}"},
+                {"Decision rule": f"P(Normal) × e^{kb:+.1f} (best single factor on validation)", "Macro-F1 (selection frames)": f"{max(f):.4f}"}]
+    return periods, ti, thr_rows
+
+
 def _table(rows):
     if not rows:
         return "<p class='muted'>No records.</p>"
@@ -425,6 +507,8 @@ def _fmt(v):
         return "" if v is None else str(v)
     if isinstance(v, int) or (isinstance(v, str) and v.lstrip("-").isdigit()):
         return f"{int(v):,}"
+    if isinstance(v, str) and "." in v and len(v.split(".")[-1]) > 4:   # bilerek ayrıntılı biçimlenmiş (ör. ROC-AUC 5 basamak)
+        return v
     try:
         f = float(v)
     except (TypeError, ValueError):
@@ -434,7 +518,7 @@ def _fmt(v):
     return f"{f:,.0f}" if abs(f) >= 1000 else f"{f:.4f}"
 
 
-def _html(run, summ, cfgu, figs, imp, sl, errs, conf=None):
+def _html(run, summ, cfgu, figs, imp, sl, errs, conf=None, op=None):
     V = summ["val"]
     cfg = cfgu["config"]
     rows = [{"Class": TR[c], "Precision": V[f"{c}_precision"], "Recall": V[f"{c}_recall"], "F1": V[f"{c}_f1"],
@@ -448,9 +532,18 @@ def _html(run, summ, cfgu, figs, imp, sl, errs, conf=None):
         key.append(("Macro-F1 (training subset)", f"{tsub.get('macro_f1', float('nan')):.4f}"))
     inf = summ.get("inference") or {}
     extra = ""
+    sel = summ.get("selection") or {}
+    if sel:
+        key.insert(1, ("Macro-F1 (selection metric)", f"{sel['val_selection']['macro_f1']:.4f}"))
+        pa = ", ".join(f"{TR.get(c, c)} / {FRAME_TYPES.get(int(t, 16), t)}" for c, t in sel.get("unseen_form_pairs", [])) or "none"
+        pr = ", ".join(f"{TR[c]} {n:,}" for c, n in sel.get("unseen_form_predicted_as", {}).items() if n)
+        extra += ("<h2>Model selection</h2><p>Rule: " + sel["rule"] + f". Validation frames used for selection: "
+                  f"{sel['n_selection_frames']:,}; excluded attack forms never seen in training: <b>{pa}</b> "
+                  f"({sel['n_unseen_form_frames']:,} frames). All tables above use every validation frame. "
+                  + (f"How the excluded frames were classified: {pr}." if pr else "") + "</p>")
     if summ.get("last_frame_only_ablation"):
         lo = summ["last_frame_only_ablation"]
-        extra = ("<h2>Context usage: last frame only</h2><p>Validation macro-F1 with all previous frames in the window zeroed: "
+        extra += ("<h2>Context usage: last frame only</h2><p>Validation macro-F1 with all previous frames in the window zeroed: "
                  f"<b>{lo['macro_f1']:.4f}</b> (full window: {V['macro_f1']:.4f}). A large gap means the model really uses context.</p>")
     css = """
     :root{--bg:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--line:#e4e3df;--card:#ffffff}
@@ -486,6 +579,13 @@ def _html(run, summ, cfgu, figs, imp, sl, errs, conf=None):
             h += ["<h3>Attack detection by frame type</h3>",
                   "<p class='muted'>Recall: predicted as the correct attack class. Flagged as any attack: predicted as any attack class "
                   "(the attack is noticed even if its type is wrong).</p>", _table(per_type)]
+    if op is not None:
+        periods, ti, thr_rows = op
+        h += ["<h2>Operating point and threshold-independent metrics</h2>",
+              "<p class='muted'>False alarms on normal frames, split by whether an attack frame occurs in the same second. "
+              "Threshold-independent metrics and the threshold analysis use the selection frames (attack forms never seen in "
+              "training excluded). The threshold factor is chosen on validation and is only a diagnostic here.</p>",
+              _table(periods), _table(ti), _table(thr_rows)]
     for title, note, b64 in figs:
         h.append(f"<figure><img alt='{title}' src='data:image/png;base64,{b64}'><figcaption><b>{title}.</b> {note}</figcaption></figure>")
     if imp:

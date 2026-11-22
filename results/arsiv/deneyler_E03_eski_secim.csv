@@ -1,0 +1,11 @@
+exp_id,name,variant,seed,date,model,best_epoch,epochs_run,val_macro_f1,val_normal_f1,val_flooding_f1,val_injection_f1,val_impersonation_f1,val_normal_far,val_binary_far,trainsub_macro_f1,n_params,minutes,folder
+E03,cnn_damitmasiz,ls0,0,2026-11-17T14:03:18,cnn,14,22,0.9147,0.9939,0.7957,0.9987,0.8705,0.01461,0.01063,0.9454,73156,3.4,results\arsiv\E03_cnn_damitmasiz_eski_secim\ls0\seed0
+E03,cnn_damitmasiz,ls0,1,2026-11-17T14:06:56,cnn,15,23,0.916,0.9939,0.7975,0.9989,0.8739,0.01525,0.01034,0.9449,73156,3.3,results\arsiv\E03_cnn_damitmasiz_eski_secim\ls0\seed1
+E03,cnn_damitmasiz,ls0,2,2026-11-17T14:10:43,cnn,16,24,0.9169,0.994,0.7983,0.9995,0.876,0.01161,0.01072,0.943,73156,3.5,results\arsiv\E03_cnn_damitmasiz_eski_secim\ls0\seed2
+E03,cnn_damitmasiz,ls0,3,2026-11-17T14:14:06,cnn,5,13,0.914,0.9932,0.7856,0.9986,0.8785,0.01686,0.01162,0.9365,73156,3.1,results\arsiv\E03_cnn_damitmasiz_eski_secim\ls0\seed3
+E03,cnn_damitmasiz,ls0,4,2026-11-17T14:22:42,cnn,27,35,0.918,0.9944,0.8023,0.9985,0.877,0.00993,0.01014,0.9455,73156,7.2,results\arsiv\E03_cnn_damitmasiz_eski_secim\ls0\seed4
+E03,cnn_damitmasiz,ls01,0,2026-11-17T14:26:37,cnn,15,23,0.9174,0.9944,0.8032,0.9993,0.8726,0.01,0.01117,0.944,73156,3.7,results\arsiv\E03_cnn_damitmasiz_eski_secim\ls01\seed0
+E03,cnn_damitmasiz,ls01,1,2026-11-17T14:29:40,cnn,9,17,0.9177,0.9943,0.8067,0.9981,0.8718,0.01907,0.01021,0.952,73156,2.7,results\arsiv\E03_cnn_damitmasiz_eski_secim\ls01\seed1
+E03,cnn_damitmasiz,ls01,2,2026-11-17T14:34:30,cnn,21,29,0.92,0.9947,0.804,0.9999,0.8815,0.01493,0.00961,0.9494,73156,4.5,results\arsiv\E03_cnn_damitmasiz_eski_secim\ls01\seed2
+E03,cnn_damitmasiz,ls01,3,2026-11-17T14:37:57,cnn,12,20,0.9146,0.9938,0.7926,0.9994,0.8726,0.00718,0.01225,0.9394,73156,3.2,results\arsiv\E03_cnn_damitmasiz_eski_secim\ls01\seed3
+E03,cnn_damitmasiz,ls01,4,2026-11-17T14:41:00,cnn,8,16,0.9162,0.9942,0.7932,0.998,0.8794,0.01082,0.01119,0.9425,73156,2.7,results\arsiv\E03_cnn_damitmasiz_eski_secim\ls01\seed4
