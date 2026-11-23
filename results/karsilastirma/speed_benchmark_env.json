@@ -1,0 +1,15 @@
+{
+  "created": "2026-11-23T16:33:07",
+  "python": "3.12.6",
+  "torch": "2.11.0+cu128",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "processor": "Intel64 Family 6 Model 141 Stepping 1, GenuineIntel",
+  "cuda_device": "NVIDIA GeForce RTX 3050 Laptop GPU",
+  "rounds": 3,
+  "latency_warmup": 200,
+  "latency_repeats": 2000,
+  "throughput_batch": 1024,
+  "n_input_frames": 16384,
+  "precision": "float32",
+  "models_seed": 0
+}

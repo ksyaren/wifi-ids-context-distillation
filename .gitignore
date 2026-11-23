@@ -12,7 +12,9 @@ data/soft_labels/
 
 # Büyük eğitim çıktıları (model dosyaları, tahminler)
 results/runs/
-results/final_test/
+results/final_test/preds/
+results/final_test/preds_no_signal_strength/
+results/final_test_deneme/
 *.pt
 *.npy
 *.npz

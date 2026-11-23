@@ -568,3 +568,25 @@ Toplam 55 eğitim, Colab L4 (`notebooks/colab_egitim_E09_E10.ipynb`, `AWID_gunce
 3. **Transformer ailesinde kural 2:** en iyi W128; W64 farkı 0,0008 < 0,0014 → **seçilen pencere W64**; W16 eşdeğer değil. W64 − W16 = +0,0013 (p = 0,15) tek başına anlamlı değil.
 **Makale ifadesi:** "Hafif bütçede (≤155k) geçmişin faydası 4–8 çerçevede doyuyor (TCN, DNN); daha uzun pencereyi kullanabilmek için daha büyük bir model gerekiyor. 540k'lık Transformer'da geçmiş 64 çerçeveye kadar kazanç sağlıyor, kalan farkın çoğu model kapasitesi."
 **Kuşkucu kontroller:** doğrulama pencerelerinin eğitimde birebir görülme oranı %0; geçmişinde saldırı olmayan saldırıların %99,3–99,6'sı yakalanıyor; geçmişi %90+ saldırı olan normal çerçevelerde YA %0,8 (W16) / %2,4 (W64, n = 174, küçük örnek). Eğitim alt kümesi − doğrulama seçim F1 ≈ 0. Son çerçeve ablasyonu: W16 0,957 → 0,838, W64 0,966 → 0,771 (geçmiş kullanılıyor). Seed 0 ve 3 (W16) ile seed 4 (W64) erken epoch'ta (2–3) seçildi; W64 seed 4 en zayıf (0,9946) — std'ye yansıdı, raporlanacak.
+
+## Test hazırlığı: hız ölçümü, eşik kalibrasyonu, test betiği, ön kayıt (23 Kasım 2026)
+- `src/benchmark_speed.py` (sha256 7f333efc…): 17 damıtmasız model (seed 0), aynı bilgisayarda float32; CPU tek çekirdek ve ekran kartında akış gecikmesi (batch 1, medyan ve p95) ve toplu hız (batch 1024). 3 tur, karışık sıra. Doğrulama verisinden gerçek pencereler; test kullanılmaz. Sahte veriyle denendi (parametre sayıları gerçek modellerle aynı). Ağaç kaydedilmediği için yok (kendi CPU ölçümü raporlanır). Kullanıcı bilgisayarında çalıştıracak.
+- `src/calibrate_thresholds.py` (sha256 91c9c770…) → `results/karsilastirma/threshold_calibration.json` (sha256 9fa6774b…): her model/seed için doğrulamada tek P(Normal) çarpanı (compare_models ile aynı ızgara; eşitlikte |k| en küçük). Değerler compare_models'teki eşik ayarlı ortalamalarla aynı. Bazı k'ler ızgara sınırında (+5,0: CNN+KD, TCN16+KD, Transformer W64 bazı seed'ler) — olduğu gibi donduruldu.
+- `src/evaluate_test.py` (sha256 de11a495…): `--rehearsal` (doğrulamada aynı yol; kayıtlı val_best ile argmax uyumu ≥ 0,9995 ve seçim F1 farkı ≤ 0,0005), `--test` (prova geçmeden, kod/ön kayıt/eşik dosyası git'te commit edilmeden çalışmaz; TEST_LOCK.json; tamamlandıktan sonra yeniden çalışmaz; yarıda kalırsa aynı kodla sürer), `--summarize`. Ağaç aynı ayar/seed'le yeniden eğitilir, doğrulama tahminleri kayıtlıyla tutmalı. Ön kayıtlı ikincil analiz: sinyal gücü sütunu eğitim ortalamasına sabitlenerek yeniden puanlama (kestirme riski). Sahte veriyle uçtan uca denendi (prova, kilit, tekrar reddi, özet). Kilit compare_models.py dosyasını değil yalnızca model listesinin özetini izler.
+- `docs/test_preregistration.md` (İngilizce): testin önceki teması (14 Kasım ön işleme, dağılım incelemesi, tek ağaç kontrolü) açıkça yazıldı; 22 model × 5 seed; birincil ölçüt seçim çerçevelerinde makro F1, eşlik eden tüm çerçevelerde makro F1; H1a–c, H2a–c, H3a–b, H4a; damıtma, hafif model sıralaması, doğrulama→test düşüşü (> 0,02 bayrak), sinyal gücü analizi ikincil; temel makaleyle yalnızca betimsel karşılaştırma.
+- `.gitignore`: yalnızca test tahmin klasörleri dışarıda; kilit, prova raporu ve tablolar izlenir.
+- Açık not: kurtarma planındaki E12 (sinyal gücü olmadan eğitim) ve E13 (görülmemiş epizot) yapılmadı; E12'nin yerine yeniden eğitimsiz sinyal gücü analizi ön kayda alındı, E13 sınırlama olarak yazılacak.
+
+### Hız ölçümü ve prova sonuçları (23 Kasım 2026, RTX 3050 Laptop, Intel 11. nesil, Windows 11, torch 2.11)
+**Prova: GEÇTİ.** 110/110 değerlendirmede argmax uyumu 1,000000, seçim F1 farkı 0 (ağaç dahil: yeniden eğitim birebir aynı tahminleri verdi); en büyük olasılık farkı 0,0005 (float16 yuvarlaması). Kod özetleri ön kayıttakiyle aynı (evaluate_test.py de11a495…). Toplam ~9 dk (ağaç 4,4 dk).
+**Hız (CPU tek çekirdek, float32, seed 0; turlar arası fark ≤ %11):**
+| Model | Param. | Gecikme medyan (µs) | Toplu hız (çerçeve/s) |
+|---|---|---|---|
+| DNN W1 / W4 / W8 / W16 | 51k / 80k / 117k / 193k | 74 / 100 / 104 / 115 | 932k / 610k / 402k / 240k |
+| CNN W1 | 73k | 149 | 107k |
+| LSTM W1 / W4 / W16 / W64 | 17k / 86k | 197 / 212 / 258 / 422 | 54k / 127k / 33k / 8,3k |
+| TCN W4 / W8 / W16 / W64 | 79k | 737 / 746 / 754 / 903 | 64k / 43k / 30k / 7,4k |
+| Transformer W16 / W64 / W128 | 537k–552k | 1.048 / 2.464 / 5.927 | 3.394 / 561 / 182 |
+- AWID'de ortalama 499 çerçeve/s → çerçeve başına bütçe ~2 ms. Bütün hafif modeller tek çekirdekte bunun çok altında; **Transformer W128 tek çekirdekte gerçek zamanı yakalayamıyor** (5,9 ms/çerçeve, 182 çerçeve/s < 499). Makalede maliyet ekseni olarak kullanılacak.
+- DNN W4, TCN W8 ile benzer başarıda (seçim F1 0,9893 vs 0,9911) CPU'da ~7 kat daha düşük gecikmeli.
+- Ekran kartında batch 1 gecikmesi gürültülü (turlar arası fark %4–126, dizüstü GPU'da çekirdek başlatma yükü) → raporda yalnızca ekran kartı toplu hızı kullanılacak; gecikme için CPU ölçümü esas.
