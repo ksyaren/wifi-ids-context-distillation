@@ -49,6 +49,16 @@ DBM_COLS = [3]   # meta.json → feature_groups["dbm_antsignal"]; aşağıda met
 LOCKED_CODE = ["evaluate_test.py", "models.py", "data.py", "metrics.py", "common.py", "run_tree.py"]
 # compare_models.py yalnızca model listesi (KAYIT) için kullanılır; dosyanın kendisi değil, listenin özeti kilitlenir
 # (testten önce şekil kodunda yapılan değişiklik provayı geçersiz kılmasın diye).
+# İşlenmiş test dosyalarının beklenen SHA-256 özetleri (14 Kasım ön işleme; ön kayıtta da yazılı)
+EXPECTED_TEST_SHA256 = {
+    "X.npy": "0489dae47fd9e9a13610fdf15c04525c0e28b400ac27ccaac98fb0a505139a3b",
+    "y.npy": "8581fba40ccaa0f965ff36764cea9cbb68741c17a058dd0be2900198045ad2e2",
+    "segment.npy": "7b86fd54b851c55dd24f4e9c868eca6a7cb70be782a52cae2063386b596e2961",
+    "episode.npy": "debc6c2aaa0c18c68c61a3ced4ac6cb835847071aaba40ad47a0da6165c05682",
+    "time_epoch.npy": "cb16c951acdac8eb357f122c02856711a47e2fe3448db1bc1266618320ef672e",
+}
+BOOT_BLOCK_S, BOOT_N, BOOT_SEED = 10.0, 2000, 0   # blok bootstrap: 10 sn'lik bloklar, 2000 yeniden örnekleme
+EXCLUSION_FLAG = 0.10   # bir sınıfın test çerçevelerinin > %10'u seçim dışında kalırsa sonuç tüm çerçevelerde de tutmalı
 REHEARSAL_MIN_AGREEMENT = 0.9995     # argmax uyumu (AMP/ekran kartı farkı küçük sapma yapabilir)
 REHEARSAL_MAX_F1_DIFF = 0.0005       # doğrulama seçim F1 farkı
 
@@ -284,12 +294,71 @@ def summarize(rows, out_dir):
     return summ
 
 
-def hypotheses(rows, out_dir, val_rows=None):
+def _holm(ps):
+    """Holm–Bonferroni düzeltilmiş p değerleri (aynı sırada)."""
+    ps = np.asarray(ps, float); m = len(ps); order = np.argsort(ps); adj = np.empty(m); run = 0.0
+    for r, i in enumerate(order):
+        run = max(run, (m - r) * ps[i]); adj[i] = min(1.0, run)
+    return adj.tolist()
+
+
+def _block_stats(ctx, prob, metric):
+    """Her 10 sn'lik blok için toplanabilir sayımlar: seçim çerçevelerinde 4×4 karışıklık ya da
+    saldırı altındaki normal çerçeve sayısı ve bunlardaki yanlış alarm."""
+    blk = np.floor((ctx.time - ctx.time.min()) / BOOT_BLOCK_S).astype(np.int64)
+    nb = int(blk.max()) + 1
+    pred = prob.astype(np.float32).argmax(1)
+    if metric == "sel_macro_f1":
+        m = ctx.sel
+        return np.bincount(blk[m] * 16 + ctx.y[m] * 4 + pred[m], minlength=nb * 16).reshape(nb, 16).astype(np.float64)
+    att = ctx.y > 0; n = ~att
+    b = np.floor(ctx.time).astype(np.int64); ub, inv = np.unique(b, return_inverse=True)
+    hb = np.zeros(len(ub), bool); hb[inv[att]] = True; under = hb[inv] & n
+    return np.stack([np.bincount(blk[under], minlength=nb), np.bincount(blk[under & (pred > 0)], minlength=nb)], 1).astype(np.float64)
+
+
+def _metric_from(counts, metric):
+    """counts: (R, nb_features) — her yeniden örnekleme için toplanmış sayımlar."""
+    if metric == "sel_macro_f1":
+        cm = counts.reshape(-1, 4, 4); tp = np.diagonal(cm, axis1=1, axis2=2)
+        fp = cm.sum(1) - tp; fn = cm.sum(2) - tp; d = 2 * tp + fp + fn
+        return np.where(d > 0, 2 * tp / np.where(d > 0, d, 1), 0.0).mean(1)
+    return counts[:, 1] / np.maximum(counts[:, 0], 1)
+
+
+def bootstrap_hypotheses(ctx, preds):
+    """Ön kayıtlı ikincil belirsizlik ölçüsü: test verisinin örneklem belirsizliği (seed'ler arası değil).
+    Zaman blokları (10 sn) yerine koyarak yeniden örneklenir; her örneklemde her modelin 5 seed'inin ölçütü
+    hesaplanıp ortalanır, A − B farkının %95 yüzdelik aralığı verilir."""
+    rng = np.random.default_rng(BOOT_SEED)
+    nb = int(np.floor((ctx.time.max() - ctx.time.min()) / BOOT_BLOCK_S)) + 1
+    W = rng.multinomial(nb, np.full(nb, 1.0 / nb), size=BOOT_N).astype(np.float64)   # (R, nb) blok tekrar sayıları
+    out = {}
+    for hid, desc, A, B, direction, metric in HYPOTHESES:
+        if A not in preds or B not in preds:
+            continue
+        def model_dist(name):
+            vals = []
+            for p in preds[name]:
+                st = _block_stats(ctx, p, metric)                 # (nb, k)
+                vals.append(_metric_from(W @ st, metric))         # (R,)
+            return np.mean(vals, 0)
+        d = model_dist(A) - model_dist(B)
+        lo, hi = np.percentile(d, [2.5, 97.5])
+        out[hid] = {"ci95_low": float(lo), "ci95_high": float(hi),
+                    "share_in_expected_direction": float(np.mean(d > 0) if direction == "A>B" else np.mean(d < 0)),
+                    "block_seconds": BOOT_BLOCK_S, "resamples": BOOT_N}
+    return out
+
+
+def hypotheses(rows, out_dir, val_rows=None, ctx=None, preds=None):
     from scipy import stats
     g = lambda m, c: np.array([x[c] for x in rows if x["model"] == m], float)  # noqa: E731
     res = {"created": now(), "primary_metric": H_PRIMARY_METRIC, "alpha": 0.05,
-           "rule": "supported if mean difference has the expected sign AND Welch two-sided p < 0.05; "
-                   "otherwise not supported. No correction is applied within a family of 3; reported p-values allow readers to apply one.",
+           "rule": "supported if mean difference has the expected sign AND Welch two-sided p < 0.05 (5 seeds per model); "
+                   "if more than 10% of any class lies outside the selection rule, a primary-metric hypothesis also needs the "
+                   "same sign on all frames ('supported_final'). Holm-adjusted p and a 10-s block-bootstrap 95% CI of the "
+                   "difference (test-sampling uncertainty) are reported alongside; they do not change the decision.",
            "hypotheses": [], "distillation": [], "lightweight_ranking": [], "val_to_test": []}
     for hid, desc, A, B, direction, metric in HYPOTHESES:
         a, b = g(A, metric), g(B, metric)
@@ -301,6 +370,22 @@ def hypotheses(rows, out_dir, val_rows=None):
                                   "mean_A": a.mean(), "std_A": a.std(ddof=1), "mean_B": b.mean(), "std_B": b.std(ddof=1),
                                   "diff": d, "p_welch": p, "supported": bool(ok),
                                   "also_on_all_frames": _also(g, A, B, direction, metric)})
+    # Holm düzeltmesi (9 hipotezin hepsi bir aile) — bilgi amaçlı; karar kuralı ön kayıttaki gibi
+    for h, ph in zip(res["hypotheses"], _holm([h["p_welch"] for h in res["hypotheses"]])):
+        h["p_holm"] = ph
+    # dışlama güvencesi: bir sınıfın > %10'u seçim dışındaysa, seçim çerçevelerindeki sonuç tüm çerçevelerde de tutmalı
+    if ctx is not None:
+        share = {c: float((~ctx.sel[ctx.y == i]).mean()) for i, c in enumerate(CLASSES) if (ctx.y == i).any()}
+        res["excluded_share_by_class"] = share
+        flagged = any(v > EXCLUSION_FLAG for v in share.values())
+        res["exclusion_safeguard_active"] = flagged
+        for h in res["hypotheses"]:
+            h["supported_final"] = bool(h["supported"] and (not flagged or h["metric"] != H_PRIMARY_METRIC
+                                                             or h["also_on_all_frames"] == "yes"))
+    if ctx is not None and preds:
+        B = bootstrap_hypotheses(ctx, preds)
+        for h in res["hypotheses"]:
+            h.update({f"boot_{k}": v for k, v in B.get(h["id"], {}).items()})
     for A, B in KD_PAIRS:
         for metric in KD_METRICS:
             a, b = g(A, metric), g(B, metric)
@@ -328,10 +413,19 @@ def hypotheses(rows, out_dir, val_rows=None):
                                            "flag_drop_over_0.02": bool(v.mean() - t.mean() > 0.02)})
     write_json(out_dir / "test_hypotheses.json", res)
     lines = ["# Pre-registered test comparisons (generated)", "", f"Primary metric: `{H_PRIMARY_METRIC}` (mean ± std over 5 seeds, Welch t-test)", "",
-             "| ID | Comparison | A | B | Diff (A−B) | p | Supported | Same sign on all frames |", "|---|---|---|---|---|---|---|---|"]
+             "| ID | Comparison | A | B | Diff (A−B) | p (Welch) | p (Holm) | Block-bootstrap 95% CI | Same sign on all frames | Supported |",
+             "|---|---|---|---|---|---|---|---|---|---|"]
     for h in res["hypotheses"]:
+        ci = f"[{h['boot_ci95_low']:+.4f}, {h['boot_ci95_high']:+.4f}]" if "boot_ci95_low" in h else "–"
+        sup = h.get("supported_final", h["supported"])
         lines.append(f"| {h['id']} | {h['description']} | {h['mean_A']:.4f} ± {h['std_A']:.4f} | {h['mean_B']:.4f} ± {h['std_B']:.4f} | "
-                     f"{h['diff']:+.4f} | {h['p_welch']:.3g} | {'yes' if h['supported'] else 'no'} | {h['also_on_all_frames']} |")
+                     f"{h['diff']:+.4f} | {h['p_welch']:.3g} | {h.get('p_holm', float('nan')):.3g} | {ci} | {h['also_on_all_frames']} | "
+                     f"{'yes' if sup else 'no'} |")
+    if "excluded_share_by_class" in res:
+        lines += ["", "Share of test frames outside the selection rule (unseen class/frame-subtype pairs): " +
+                  ", ".join(f"{c} {100 * v:.1f}%" for c, v in res["excluded_share_by_class"].items()) +
+                  (" — **safeguard active** (>10% for a class): a primary-metric hypothesis counts as supported only if the "
+                   "sign also holds on all frames." if res["exclusion_safeguard_active"] else " — safeguard not triggered.")]
     lines += ["", "## Distillation (secondary)", "", "| With KD | Without | Metric | Diff | p |", "|---|---|---|---|---|"]
     lines += [f"| {x['with_kd']} | {x['without']} | {x['metric']} | {x['diff']:+.5f} | {x['p_welch']:.3g} |" for x in res["distillation"]]
     lines += ["", "## Validation → test (primary metric)", "", "| Model | Validation | Test | Drop | > 0.02 |", "|---|---|---|---|---|"]
@@ -434,8 +528,13 @@ def main():
             rc2, untracked = git("ls-files", "--others", "--exclude-standard", "--", *tracked)
             if rc != 0 or untracked:
                 sys.exit("Ön kayıt / kod / eşik dosyası git'te commit edilmemiş ya da değişmiş. Önce commit + push et.")
+            bad = {f: h for f, h in EXPECTED_TEST_SHA256.items()
+                   if sha(PROJECT_ROOT / "data" / "processed" / "test" / f) != h}
+            if bad:
+                sys.exit(f"İşlenmiş test dosyaları beklenenden farklı: {list(bad)}. Test yapılmaz.")
             _, head = git("rev-parse", "HEAD")
-            info = {"code_sha256": code_hashes(), "calibration_sha256": sha(CALIB), "prereg_sha256": sha(PREREG), "git_head": head}
+            info = {"code_sha256": code_hashes(), "calibration_sha256": sha(CALIB), "prereg_sha256": sha(PREREG),
+                    "test_data_sha256": EXPECTED_TEST_SHA256, "git_head": head}
             if lock_p.exists():
                 L = json.loads(lock_p.read_text(encoding="utf-8"))
                 if L.get("status") == "completed":
@@ -483,11 +582,13 @@ def main():
             sys.exit("Tamamlanmış bir test yok.")
         ctx_test = Context("test", torch.device("cpu"), args.max_rows)
         rows = []
+        preds_by_model = {}
         for name, fam, W, kd, rel in models:
             for s in seeds_of(rel):
                 f = out_dir / "preds" / rel / f"{s.name}.npy"
                 if not f.exists():
                     continue
+                preds_by_model.setdefault(name, []).append(np.load(f))
                 summ = json.loads((s / "summary.json").read_text(encoding="utf-8"))
                 k = calib["models"][name]["seeds"][s.name]["k"]
                 row = {"model": name, "family": fam, "window": W, "kd": kd, "folder": rel, "seed": s.name,
@@ -502,7 +603,7 @@ def main():
         summarize(rows, out_dir)
         vfile = PROJECT_ROOT / "results" / "karsilastirma" / "metrics_val.csv"
         val_rows = list(csv.DictReader(open(vfile, encoding="utf-8"))) if vfile.exists() else None
-        H = hypotheses(rows, out_dir, val_rows)
+        H = hypotheses(rows, out_dir, val_rows, ctx=ctx_test, preds=preds_by_model)
         print("\n" + (out_dir / "test_hypotheses.md").read_text(encoding="utf-8"))
 
 

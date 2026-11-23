@@ -590,3 +590,13 @@ Toplam 55 eğitim, Colab L4 (`notebooks/colab_egitim_E09_E10.ipynb`, `AWID_gunce
 - AWID'de ortalama 499 çerçeve/s → çerçeve başına bütçe ~2 ms. Bütün hafif modeller tek çekirdekte bunun çok altında; **Transformer W128 tek çekirdekte gerçek zamanı yakalayamıyor** (5,9 ms/çerçeve, 182 çerçeve/s < 499). Makalede maliyet ekseni olarak kullanılacak.
 - DNN W4, TCN W8 ile benzer başarıda (seçim F1 0,9893 vs 0,9911) CPU'da ~7 kat daha düşük gecikmeli.
 - Ekran kartında batch 1 gecikmesi gürültülü (turlar arası fark %4–126, dizüstü GPU'da çekirdek başlatma yükü) → raporda yalnızca ekran kartı toplu hızı kullanılacak; gecikme için CPU ölçümü esas.
+
+### Test öncesi son eksik kontrolü (23 Kasım 2026)
+Kullanıcı isteği: test öncesi hiçbir eksik kalmasın. Eklenenler (evaluate_test.py sha256 b22e98da…; ön kayıt güncellendi):
+1. **Test verisi bütünlüğü:** işlenmiş test dosyalarının (X, y, segment, episode, time) SHA-256'sı kodda sabit; biri farklıysa test başlamaz; kilide yazılır.
+2. **Seçim dışı kalan pay güvencesi:** bir sınıfın test çerçevelerinin > %10'u (sınıf, tür) kuralıyla dışarıda kalırsa birincil ölçütteki hipotez ancak tüm çerçevelerde de aynı yöndeyse desteklenmiş sayılır (`supported_final`). Test öncesi hangi çiftlerin dışarıda kalacağı bilinmiyor; kural sonuçtan önce konuldu.
+3. **Holm düzeltmesi** (9 hipotez) ve **10 sn'lik blok bootstrap %95 aralığı** (2000 örnekleme, seed 0): test örnekleminin belirsizliği (seed'ler yalnızca eğitim değişkenliğini ölçer; testte yalnızca 6 Flooding, 1 Injection, 2 Impersonation epizodu var). Karar kuralını değiştirmez, yanında raporlanır. Bootstrap'ın nokta değeri doğrudan hesaplanan ölçütle birebir aynı (sahte veriyle doğrulandı).
+4. **Karışıklık matrisi şekli** (`src/plot_confusion.py`, sha256 dccff0ab…): satır yüzdesi, 5 seed birleşik, köşegen mavi / hata turuncu (kök ölçekli renk). Doğrulama önizlemesi `results/karsilastirma/figures/fig_confusion_val_all.png`. Test şekli yalnızca test tamamlandıktan sonra çizilebilir. Ön kayda betimsel analiz olarak yazıldı; ayrıca çerçeve türü ve parçalanma bayrağına göre sınıf geri çağırma kırılımı.
+5. Bilinen sınırlamalar önceden yazıldı (E12/E13 yapılmadı; az epizot).
+Kod değiştiği için prova yeniden çalıştırılacak (önceki prova 110/110 uyum 1,000000 ile geçmişti).
+**İkinci prova (23 Kasım 17:01, son test kodu b22e98da…): GEÇTİ.** 110/110, argmax uyumu en düşük 1,000000, seçim F1 farkı 0; kod, eşik dosyası ve model listesi özetleri güncel dosyalarla ve ilk provayla aynı. Ön kayıt sha256 210efb57…. Sıradaki: kullanıcı ön kaydı okur → commit + push → `--test`.

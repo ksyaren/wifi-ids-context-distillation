@@ -16,10 +16,11 @@ No neural network, window size, architecture, hyperparameter, distillation setti
 
 ## 2. Data and protocol
 
-- **Test data:** the full official test file, 575,643 frames.
+- **Test data:** the full official test file, 575,643 frames (one capture of about 1,200 s).
   - Normal 530,785; Flooding 8,097; Injection 16,682; Impersonation 20,079.
   - No row removal and no subsampling.
-  - SHA-256 of the processed arrays: X `0489dae47fd9e9a1…`, y `8581fba40ccaa0f9…`.
+  - SHA-256 of the processed arrays: X `0489dae47fd9e9a1…`, y `8581fba40ccaa0f9…`, segment `7b86fd54…`, episode `debc6c2a…`, time `cb16c951…`.
+  - The test script checks all five hashes and refuses to run if any differs.
 - **Windows:** past-only. A frame and its W−1 predecessors are used, and a window never crosses a capture-segment boundary. This is the same `data.windows` code as in training.
 - **Inference:** the same code path and batch sizes as validation (`predict` in `train.py`), with mixed precision on GPU. Outputs are softmax probabilities.
 - **Seeds:** every model is evaluated with all 5 seeds. No seed is dropped.
@@ -80,7 +81,14 @@ Excluded:
 
 ## 5. Pre-registered comparisons
 
-Each comparison uses 5 seeds per model and a Welch two-sided t-test, α = 0.05. A hypothesis is **supported** only if the mean difference has the expected sign **and** p < 0.05. For H1 and H3 it is also reported whether the sign holds on all frames. No multiple-comparison correction is applied within a family of three; all p-values are reported.
+Each comparison uses 5 seeds per model and a Welch two-sided t-test, α = 0.05. A hypothesis is **supported** only if the mean difference has the expected sign **and** p < 0.05.
+
+- **Exclusion safeguard.** If more than 10% of the test frames of any class fall outside the selection rule (unseen class/frame-subtype pairs), a hypothesis on the primary metric counts as supported only if the difference has the same sign on all frames.
+- **Reported alongside, without changing the decision:**
+  - Holm-adjusted p-values over all nine hypotheses.
+  - A block-bootstrap 95% interval of the difference. The test capture is cut into 10-second blocks, resampled with replacement 2,000 times (seed 0), and each model's 5-seed mean is recomputed on every resample.
+  - The 5 seeds measure training variability. The bootstrap measures test-sampling variability, which is limited: the test file contains only 6 Flooding, 1 Injection and 2 Impersonation episodes.
+- **Sign on all frames:** reported for every primary-metric hypothesis.
 
 | ID | Hypothesis | A | B | Expected | Metric |
 |---|---|---|---|---|---|
@@ -103,6 +111,16 @@ Each comparison uses 5 seeds per model and a Welch two-sided t-test, α = 0.05. 
   - The `dbm_antsignal` column is set to its training mean for all test frames, and every model is re-scored.
   - This measures reliance on a capture-specific feature (the risk documented in §1).
 - **Inference cost:** latency and throughput are measured separately with `src/benchmark_speed.py` on one machine. This measurement does not use test data.
+  - Done on 23 November 2026: CPU single thread and RTX 3050 Laptop, float32.
+  - Single-thread CPU latency is the reported latency. Batch-1 GPU latency was unstable between rounds, so only GPU throughput is reported.
+  - The tree was not stored, so its CPU timing comes from its own training run and is not directly comparable.
+- **Error structure (descriptive):**
+  - Row-normalised confusion matrices, pooled over 5 seeds (`src/plot_confusion.py`), for CNN, DNN W4, TCN W8 and Transformer W128. Drawn on all frames and on selection frames.
+  - Per-class recall broken down by frame subtype and by the fragmentation flag. This targets the documented Impersonation and fragmentation shift.
+  - These breakdowns explain results; they are not hypotheses.
+- **Known limitations, stated in advance:**
+  - The unseen-episode rehearsal and the retrain-without-signal-strength experiment from the risk plan were not run. The signal-strength removal above replaces the latter without retraining.
+  - The test file has few attack episodes.
 
 ## 6. Comparison with the base paper
 
@@ -114,6 +132,8 @@ The like-for-like baseline is our own reproduction of their CNN architecture ("C
 
 - **Single run.** The test run is executed once. If interrupted, it may resume only with identical code, model list, threshold file and this document (enforced by `TEST_LOCK.json`). After completion the script refuses to run again. Tables can be regenerated from stored predictions with `--summarize`.
 - **Rehearsal first.** Before the test, `--rehearsal` runs the identical pipeline on validation for all 110 evaluations. It must reproduce the stored validation predictions: argmax agreement ≥ 0.9995 and selection-F1 difference ≤ 0.0005 per run.
+  - The first rehearsal (23 November 2026, RTX 3050 Laptop) passed 110/110 with agreement 1.000000, including the refitted tree.
+  - It is repeated with the final evaluation code before the test.
 - **After seeing test results:**
   - No model, seed, threshold, window, metric or hypothesis is changed.
   - If a code bug is found, it is fixed, the test is re-run, and both the bug and the re-run are disclosed in the paper and the log.
@@ -122,7 +142,7 @@ The like-for-like baseline is our own reproduction of their CNN architecture ("C
 
   | File | SHA-256 |
   |---|---|
-  | `src/evaluate_test.py` | `de11a49576068245` |
+  | `src/evaluate_test.py` | `b22e98daccaa8709` |
   | `src/train.py` | `6359d9d2815a01b4` |
   | `src/models.py` | `317b864a1d9ed2d4` |
   | `src/data.py` | `1d80141af0632704` |

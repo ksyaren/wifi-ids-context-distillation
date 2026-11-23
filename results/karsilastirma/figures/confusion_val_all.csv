@@ -1,0 +1,17 @@
+model,true_class,pred_normal,pred_flooding,pred_injection,pred_impersonation,n_frames_pooled
+CNN,normal,1194967,6833,95,4830,1206725
+CNN,flooding,1866,35668,0,9016,46550
+CNN,injection,0,0,44470,0,44470
+CNN,impersonation,57,81,0,48817,48955
+DNN W4,normal,1205362,534,1,828,1206725
+DNN W4,flooding,5956,37497,0,3097,46550
+DNN W4,injection,0,0,44470,0,44470
+DNN W4,impersonation,37,0,0,48918,48955
+TCN W8,normal,1205584,586,0,555,1206725
+TCN W8,flooding,3723,37733,0,5094,46550
+TCN W8,injection,0,0,44470,0,44470
+TCN W8,impersonation,33,0,0,48922,48955
+Transformer W128,normal,1206070,428,8,219,1206725
+Transformer W128,flooding,5982,38735,299,1534,46550
+Transformer W128,injection,0,0,44469,1,44470
+Transformer W128,impersonation,15,0,0,48940,48955
