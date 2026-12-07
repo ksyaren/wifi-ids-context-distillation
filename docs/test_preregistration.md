@@ -152,3 +152,54 @@ The like-for-like baseline is our own reproduction of their CNN architecture ("C
   | `results/karsilastirma/threshold_calibration.json` | `9fa6774b082024af` |
 
   The full hashes and the git commit are recorded automatically in `rehearsal_report.json` and `TEST_LOCK.json`.
+
+## 8. Amendment (24 November 2026, before the test run and before any E13 training): unseen-episode generalisation and complexity
+
+Added after the advisor's review. Neither addition uses the test file or changes any frozen test model.
+
+**E13 — generalisation to unseen attack episodes (training file only).**
+
+- **Why.** The validation split takes the last 15% of time blocks, so validation frames come from the same attack episodes as training frames. Validation therefore measures generalisation to the continuation of a seen episode, not to a new one.
+- **Folds.** Attack episodes of the training file are grouped; episodes whose time spans overlap or come within 5 s of each other form one group. The groups are split into two fixed folds (`src/make_episode_folds.py`, `results/E13_gorulmemis_epizot/folds.json`):
+  - Fold A: Flooding ep0, ep1, ep5, ep7; Injection ep0; Impersonation ep1, ep2.
+  - Fold B: Flooding ep2, ep3, ep4, ep6; Injection ep1; Impersonation ep0.
+- **Held-out frames.** In each fold, every frame within ±5 s of a held-out group (including normal traffic) is removed from training and validation and used only for evaluation.
+  - Split files: SHA-256 `3d5494a5…` (A) and `dd3e9b12…` (B).
+  - Fold B leaves only 2,576 Impersonation and 9,573 Flooding training frames. This is a deliberately hard setting.
+- **Models.** CNN, TCN W8, DNN, DNN W4, LSTM and LSTM W64, each with 5 seeds per fold (60 runs). Every setting is identical to the frozen model's configuration except the split file. The tree is refitted per fold with the rule of `run_tree.py`. Best epoch and tree count are chosen on each fold's remaining validation frames only.
+- **Metric.**
+  - Primary: `sel_macro_f1` on held-out frames. Pairs are excluded relative to that fold's training part, and the same >10% exclusion safeguard applies.
+  - Unit: one value per seed, the mean of folds A and B.
+  - Test: Welch two-sided, α = 0.05, expected sign required. Holm-adjusted p values are reported.
+- **Hypotheses.**
+
+  | ID | A | B | Expected | Metric |
+  |---|---|---|---|---|
+  | H5a | TCN W8 | CNN | A > B | sel_macro_f1 |
+  | H5b | DNN W4 | DNN | A > B | sel_macro_f1 |
+  | H5c | LSTM W64 | LSTM | A > B | sel_macro_f1 |
+  | H6a | TCN W8 | CNN | A < B | far_under_attack |
+  | H6b | DNN W4 | DNN | A < B | far_under_attack |
+  | H6c | LSTM W64 | LSTM | A < B | far_under_attack |
+  | H5d | TCN W8 | Tree (HGB) | A > B | sel_macro_f1 |
+
+- **Also reported, descriptive:**
+  - The drop from same-episode validation to unseen episodes, per model.
+  - Per-class results and per-episode detection and delay.
+- **Code.** `src/train.py` gained only an optional split-file override, guarded by a SHA-256 check. It is not part of the test lock, and the frozen test models are unaffected. Evaluation script: `src/evaluate_heldout_episodes.py`.
+
+**Computational complexity (reported, no hypothesis).**
+
+- `src/complexity.py` reports, per decision (one new frame, batch 1):
+  - floating-point operations, counted by PyTorch's FLOP counter (LSTM analytically);
+  - parameters and size;
+  - the input buffer that must be kept;
+  - the measured single-thread CPU latency and throughput, with the real-time margin at the dataset's mean rate of 499 frames/s.
+- FLOPs per decision, with the real-time margin at 499 frames/s in parentheses:
+
+  | Model | MFLOPs per decision |
+  |---|---|
+  | DNN W4 | 0.16 (×1,222) |
+  | TCN W8 | 1.08 (×87) |
+  | LSTM W64 | 10.8 (×17) |
+  | Transformer W128 | 169 (×0.4, i.e. not real-time on one core) |

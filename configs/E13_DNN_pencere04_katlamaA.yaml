@@ -1,0 +1,9 @@
+inherit: E09c_DNN_pencere04_damitmasiz.yaml
+exp_id: E13
+name: gorulmemis_epizot
+variant: DNN_pencere04_katlamaA
+description_en: "Unseen-episode generalisation, fold A: identical to E09c_DNN_pencere04_damitmasiz (window DNN, 4 frames (validation-selected)) except that the attack-episode groups of fold A (and all frames within 5 s of them) are removed from training and validation and kept for evaluation."
+description: "Görülmemiş epizot, katlama A: E09c_DNN_pencere04_damitmasiz ile tamamen aynı; yalnızca katlama A'nın saldırı epizot grupları (±5 sn, normal çerçeveler dahil) eğitimden ve doğrulamadan çıkarıldı, değerlendirmeye ayrıldı."
+data:
+  split_override: data/processed/train/split_E13_katlamaA.npy
+  split_override_sha256: 3d5494a53258d0804a66dc86f3bc080fe93c9b01b81de6f6c25fa81ccecbfb6e

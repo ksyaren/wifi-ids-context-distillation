@@ -14,6 +14,7 @@ Kurallar:
 """
 
 import argparse
+import hashlib
 import csv
 import math
 import sys
@@ -151,6 +152,20 @@ def main():
 
     data = ProcessedData(cfg["data"]["proc_dir"], "train", device=device, max_rows=args.max_rows)
     meta = data.meta
+    so = cfg["data"].get("split_override")
+    if so:
+        # E13 (görülmemiş epizot): bazı saldırı epizotlarının zaman aralıkları eğitimden ve doğrulamadan çıkarılmış
+        # bölme dosyası (0 eğitim, 1 doğrulama, 3 dışarıda tutulan). Dosyanın SHA-256'sı ayarla eşleşmeli.
+        sp_path = PROJECT_ROOT / so
+        h = hashlib.sha256(sp_path.read_bytes()).hexdigest()
+        assert h == cfg["data"].get("split_override_sha256"), f"bölme dosyası beklenenden farklı: {so}"
+        sp_new = np.load(sp_path)
+        if args.max_rows:
+            sp_new = sp_new[: args.max_rows]
+        assert len(sp_new) == data.n, "bölme dosyası veriyle aynı uzunlukta değil"
+        data.split = sp_new
+        print(f"Bölme dosyası: {so} (eğitim {int((sp_new == 0).sum()):,}, doğrulama {int((sp_new == 1).sum()):,}, "
+              f"dışarıda {int((sp_new == 3).sum()):,})")
     idx_tr, idx_va = data.indices(0), data.indices(1)
     is_ctx = cfg["model"]["type"] in ("context", "tcn", "dnn_win", "lstm_win")   # pencere girdisi alan modeller
     W = cfg["model"].get("window", 1)

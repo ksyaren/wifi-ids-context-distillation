@@ -1,0 +1,719 @@
+{
+ "CNN": {
+  "family": "CNN",
+  "window": 1,
+  "config": {
+   "data": {
+    "proc_dir": "data/processed"
+   },
+   "train": {
+    "epochs": 100,
+    "batch_size": 1024,
+    "lr": 0.001,
+    "weight_decay": 0.01,
+    "warmup_epochs": 0.1,
+    "lr_schedule": "plateau",
+    "plateau_factor": 0.5,
+    "plateau_patience": 2,
+    "min_lr": 1e-05,
+    "grad_clip": 1.0,
+    "label_smoothing": 0.1,
+    "class_weights": true,
+    "amp": true,
+    "patience": 8,
+    "min_delta": 0.0001,
+    "log_every": 50,
+    "train_eval_subset": 200000,
+    "deterministic": true,
+    "shuffle_labels": false,
+    "selection_exclude_unseen_forms": true
+   },
+   "exp_id": "E03",
+   "name": "cnn_damitmasiz",
+   "variant": "ls01",
+   "description_en": "Sadia-scale adapted CNN, no distillation, label smoothing 0.1.",
+   "description": "Sadia \u00f6l\u00e7e\u011finde uyarlanm\u0131\u015f CNN, dam\u0131tmas\u0131z, etiket yumu\u015fatma 0,1 (g\u00fc\u00e7l\u00fc kar\u015f\u0131la\u015ft\u0131rma noktas\u0131 aday\u0131).",
+   "model": {
+    "type": "cnn",
+    "dropout": 0.2
+   }
+  }
+ },
+ "DNN": {
+  "family": "DNN",
+  "window": 1,
+  "config": {
+   "data": {
+    "proc_dir": "data/processed"
+   },
+   "train": {
+    "epochs": 100,
+    "batch_size": 1024,
+    "lr": 0.001,
+    "weight_decay": 0.01,
+    "warmup_epochs": 0.1,
+    "lr_schedule": "plateau",
+    "plateau_factor": 0.5,
+    "plateau_patience": 2,
+    "min_lr": 1e-05,
+    "grad_clip": 1.0,
+    "label_smoothing": 0.1,
+    "class_weights": true,
+    "amp": true,
+    "patience": 8,
+    "min_delta": 0.0001,
+    "log_every": 50,
+    "train_eval_subset": 200000,
+    "deterministic": true,
+    "shuffle_labels": false,
+    "selection_exclude_unseen_forms": true
+   },
+   "exp_id": "E08",
+   "name": "dnn",
+   "variant": "tek_damitmasiz",
+   "description_en": "DNN (256-128-64, own design; Sadia et al. give no details), single frame, same training settings as the CNN ls01 baseline, no distillation.",
+   "description": "DNN (256-128-64), tek \u00e7er\u00e7eve, CNN ls01 ile ayn\u0131 e\u011fitim ayarlar\u0131, dam\u0131tmas\u0131z.",
+   "model": {
+    "type": "dnn3",
+    "dropout": 0.2
+   }
+  }
+ },
+ "LSTM": {
+  "family": "LSTM",
+  "window": 1,
+  "config": {
+   "data": {
+    "proc_dir": "data/processed"
+   },
+   "train": {
+    "epochs": 100,
+    "batch_size": 1024,
+    "lr": 0.001,
+    "weight_decay": 0.01,
+    "warmup_epochs": 0.1,
+    "lr_schedule": "plateau",
+    "plateau_factor": 0.5,
+    "plateau_patience": 2,
+    "min_lr": 1e-05,
+    "grad_clip": 1.0,
+    "label_smoothing": 0.1,
+    "class_weights": true,
+    "amp": true,
+    "patience": 8,
+    "min_delta": 0.0001,
+    "log_every": 50,
+    "train_eval_subset": 200000,
+    "deterministic": true,
+    "shuffle_labels": false,
+    "selection_exclude_unseen_forms": true
+   },
+   "exp_id": "E10",
+   "name": "LSTM_tekcerceve",
+   "variant": "LSTM_tekcerceve_damitmasiz",
+   "description_en": "LSTM (64 units) reading the 36 features of a single frame as a sequence, as in the RNN-LSTM of Sadia et al.; same training settings as the CNN ls01 baseline; no distillation.",
+   "description": "LSTM (64 birim), tek \u00e7er\u00e7evenin 36 \u00f6zelli\u011fini dizi gibi okur (Sadia'daki gibi); CNN ls01 ile ayn\u0131 ayarlar; dam\u0131tmas\u0131z.",
+   "model": {
+    "type": "lstm",
+    "dropout": 0.2
+   }
+  }
+ },
+ "TCN W4": {
+  "family": "TCN",
+  "window": 4,
+  "config": {
+   "data": {
+    "proc_dir": "data/processed"
+   },
+   "train": {
+    "epochs": 100,
+    "batch_size": 1024,
+    "lr": 0.001,
+    "weight_decay": 0.01,
+    "warmup_epochs": 0.1,
+    "lr_schedule": "plateau",
+    "plateau_factor": 0.5,
+    "plateau_patience": 2,
+    "min_lr": 1e-05,
+    "grad_clip": 1.0,
+    "label_smoothing": 0.1,
+    "class_weights": true,
+    "amp": true,
+    "patience": 8,
+    "min_delta": 0.0001,
+    "log_every": 50,
+    "train_eval_subset": 200000,
+    "deterministic": true,
+    "shuffle_labels": false,
+    "selection_exclude_unseen_forms": true
+   },
+   "exp_id": "E09a",
+   "name": "TCN_pencere_izgarasi",
+   "variant": "TCN_pencere04_damitmasiz",
+   "description_en": "Window grid: the same temporal CNN as E07 (78,852 parameters, causal dilated convolutions 1/2/4 + mean over the window), window = 4 frames (past only, within segment); no distillation.",
+   "description": "Pencere \u0131zgaras\u0131: E07 ile ayn\u0131 zamansal CNN (78.852 parametre), pencere = 4 \u00e7er\u00e7eve; dam\u0131tmas\u0131z.",
+   "model": {
+    "type": "tcn",
+    "dropout": 0.2,
+    "window": 4,
+    "channels": 96
+   }
+  }
+ },
+ "TCN W8": {
+  "family": "TCN",
+  "window": 8,
+  "config": {
+   "data": {
+    "proc_dir": "data/processed"
+   },
+   "train": {
+    "epochs": 100,
+    "batch_size": 1024,
+    "lr": 0.001,
+    "weight_decay": 0.01,
+    "warmup_epochs": 0.1,
+    "lr_schedule": "plateau",
+    "plateau_factor": 0.5,
+    "plateau_patience": 2,
+    "min_lr": 1e-05,
+    "grad_clip": 1.0,
+    "label_smoothing": 0.1,
+    "class_weights": true,
+    "amp": true,
+    "patience": 8,
+    "min_delta": 0.0001,
+    "log_every": 50,
+    "train_eval_subset": 200000,
+    "deterministic": true,
+    "shuffle_labels": false,
+    "selection_exclude_unseen_forms": true
+   },
+   "exp_id": "E09a",
+   "name": "TCN_pencere_izgarasi",
+   "variant": "TCN_pencere08_damitmasiz",
+   "description_en": "Window grid: the same temporal CNN as E07 (78,852 parameters, causal dilated convolutions 1/2/4 + mean over the window), window = 8 frames (past only, within segment); no distillation.",
+   "description": "Pencere \u0131zgaras\u0131: E07 ile ayn\u0131 zamansal CNN (78.852 parametre), pencere = 8 \u00e7er\u00e7eve; dam\u0131tmas\u0131z.",
+   "model": {
+    "type": "tcn",
+    "dropout": 0.2,
+    "window": 8,
+    "channels": 96
+   }
+  }
+ },
+ "TCN W16": {
+  "family": "TCN",
+  "window": 16,
+  "config": {
+   "data": {
+    "proc_dir": "data/processed"
+   },
+   "train": {
+    "epochs": 100,
+    "batch_size": 1024,
+    "lr": 0.001,
+    "weight_decay": 0.01,
+    "warmup_epochs": 0.1,
+    "lr_schedule": "plateau",
+    "plateau_factor": 0.5,
+    "plateau_patience": 2,
+    "min_lr": 1e-05,
+    "grad_clip": 1.0,
+    "label_smoothing": 0.1,
+    "class_weights": true,
+    "amp": true,
+    "patience": 8,
+    "min_delta": 0.0001,
+    "log_every": 50,
+    "train_eval_subset": 200000,
+    "deterministic": true,
+    "shuffle_labels": false,
+    "selection_exclude_unseen_forms": true
+   },
+   "exp_id": "E07",
+   "name": "tcn16",
+   "variant": "damitmasiz",
+   "description_en": "Lightweight temporal CNN over the current frame and the previous 15 frames (past only, within segment), ~79k parameters (single-frame CNN: 73k); same training settings as the ls01 CNN baseline; no distillation.",
+   "description": "Son 16 \u00e7er\u00e7eveye bakan hafif zamansal CNN (~79k parametre), CNN ls01 ile ayn\u0131 e\u011fitim ayarlar\u0131, dam\u0131tmas\u0131z.",
+   "model": {
+    "type": "tcn",
+    "dropout": 0.2,
+    "window": 16,
+    "channels": 96
+   }
+  }
+ },
+ "TCN W32": {
+  "family": "TCN",
+  "window": 32,
+  "config": {
+   "data": {
+    "proc_dir": "data/processed"
+   },
+   "train": {
+    "epochs": 100,
+    "batch_size": 1024,
+    "lr": 0.001,
+    "weight_decay": 0.01,
+    "warmup_epochs": 0.1,
+    "lr_schedule": "plateau",
+    "plateau_factor": 0.5,
+    "plateau_patience": 2,
+    "min_lr": 1e-05,
+    "grad_clip": 1.0,
+    "label_smoothing": 0.1,
+    "class_weights": true,
+    "amp": true,
+    "patience": 8,
+    "min_delta": 0.0001,
+    "log_every": 50,
+    "train_eval_subset": 200000,
+    "deterministic": true,
+    "shuffle_labels": false,
+    "selection_exclude_unseen_forms": true
+   },
+   "exp_id": "E09a",
+   "name": "TCN_pencere_izgarasi",
+   "variant": "TCN_pencere32_damitmasiz",
+   "description_en": "Window grid: the same temporal CNN as E07 (78,852 parameters, causal dilated convolutions 1/2/4 + mean over the window), window = 32 frames (past only, within segment); no distillation.",
+   "description": "Pencere \u0131zgaras\u0131: E07 ile ayn\u0131 zamansal CNN (78.852 parametre), pencere = 32 \u00e7er\u00e7eve; dam\u0131tmas\u0131z.",
+   "model": {
+    "type": "tcn",
+    "dropout": 0.2,
+    "window": 32,
+    "channels": 96
+   }
+  }
+ },
+ "TCN W64": {
+  "family": "TCN",
+  "window": 64,
+  "config": {
+   "data": {
+    "proc_dir": "data/processed"
+   },
+   "train": {
+    "epochs": 100,
+    "batch_size": 1024,
+    "lr": 0.001,
+    "weight_decay": 0.01,
+    "warmup_epochs": 0.1,
+    "lr_schedule": "plateau",
+    "plateau_factor": 0.5,
+    "plateau_patience": 2,
+    "min_lr": 1e-05,
+    "grad_clip": 1.0,
+    "label_smoothing": 0.1,
+    "class_weights": true,
+    "amp": true,
+    "patience": 8,
+    "min_delta": 0.0001,
+    "log_every": 50,
+    "train_eval_subset": 200000,
+    "deterministic": true,
+    "shuffle_labels": false,
+    "selection_exclude_unseen_forms": true
+   },
+   "exp_id": "E09a",
+   "name": "TCN_pencere_izgarasi",
+   "variant": "TCN_pencere64_damitmasiz",
+   "description_en": "Window grid: the same temporal CNN as E07 (78,852 parameters, causal dilated convolutions 1/2/4 + mean over the window), window = 64 frames (past only, within segment); no distillation.",
+   "description": "Pencere \u0131zgaras\u0131: E07 ile ayn\u0131 zamansal CNN (78.852 parametre), pencere = 64 \u00e7er\u00e7eve; dam\u0131tmas\u0131z.",
+   "model": {
+    "type": "tcn",
+    "dropout": 0.2,
+    "window": 64,
+    "channels": 96
+   }
+  }
+ },
+ "LSTM W4": {
+  "family": "LSTM",
+  "window": 4,
+  "config": {
+   "data": {
+    "proc_dir": "data/processed"
+   },
+   "train": {
+    "epochs": 100,
+    "batch_size": 1024,
+    "lr": 0.001,
+    "weight_decay": 0.01,
+    "warmup_epochs": 0.1,
+    "lr_schedule": "plateau",
+    "plateau_factor": 0.5,
+    "plateau_patience": 2,
+    "min_lr": 1e-05,
+    "grad_clip": 1.0,
+    "label_smoothing": 0.1,
+    "class_weights": true,
+    "amp": true,
+    "patience": 8,
+    "min_delta": 0.0001,
+    "log_every": 50,
+    "train_eval_subset": 200000,
+    "deterministic": true,
+    "shuffle_labels": false,
+    "selection_exclude_unseen_forms": true
+   },
+   "exp_id": "E09b",
+   "name": "LSTM_pencere_izgarasi",
+   "variant": "LSTM_pencere04_damitmasiz",
+   "description_en": "Window grid: the same time-ordered LSTM as LSTM_pencere16 (128 units, ~86k parameters), window = 4 frames (past only, within segment); no distillation.",
+   "description": "Pencere \u0131zgaras\u0131: LSTM_pencere16 ile ayn\u0131 zamansal LSTM (~86k parametre), pencere = 4 \u00e7er\u00e7eve; dam\u0131tmas\u0131z.",
+   "model": {
+    "type": "lstm_win",
+    "dropout": 0.2,
+    "window": 4,
+    "hidden": 128
+   }
+  }
+ },
+ "LSTM W16": {
+  "family": "LSTM",
+  "window": 16,
+  "config": {
+   "data": {
+    "proc_dir": "data/processed"
+   },
+   "train": {
+    "epochs": 100,
+    "batch_size": 1024,
+    "lr": 0.001,
+    "weight_decay": 0.01,
+    "warmup_epochs": 0.1,
+    "lr_schedule": "plateau",
+    "plateau_factor": 0.5,
+    "plateau_patience": 2,
+    "min_lr": 1e-05,
+    "grad_clip": 1.0,
+    "label_smoothing": 0.1,
+    "class_weights": true,
+    "amp": true,
+    "patience": 8,
+    "min_delta": 0.0001,
+    "log_every": 50,
+    "train_eval_subset": 200000,
+    "deterministic": true,
+    "shuffle_labels": false,
+    "selection_exclude_unseen_forms": true
+   },
+   "exp_id": "E09b",
+   "name": "LSTM_pencere_izgarasi",
+   "variant": "LSTM_pencere16_damitmasiz",
+   "description_en": "Window grid: LSTM (128 units, ~86k parameters) reading the current frame and the previous 15 frames in time order (past only, within segment), one frame per step plus a validity channel; output = state at the current frame; no distillation.",
+   "description": "\u00c7er\u00e7eveleri zaman i\u00e7inde s\u0131rayla okuyan LSTM (128 birim, ~86k parametre), 16 \u00e7er\u00e7eve; dam\u0131tmas\u0131z.",
+   "model": {
+    "type": "lstm_win",
+    "dropout": 0.2,
+    "window": 16,
+    "hidden": 128
+   }
+  }
+ },
+ "LSTM W64": {
+  "family": "LSTM",
+  "window": 64,
+  "config": {
+   "data": {
+    "proc_dir": "data/processed"
+   },
+   "train": {
+    "epochs": 100,
+    "batch_size": 1024,
+    "lr": 0.001,
+    "weight_decay": 0.01,
+    "warmup_epochs": 0.1,
+    "lr_schedule": "plateau",
+    "plateau_factor": 0.5,
+    "plateau_patience": 2,
+    "min_lr": 1e-05,
+    "grad_clip": 1.0,
+    "label_smoothing": 0.1,
+    "class_weights": true,
+    "amp": true,
+    "patience": 8,
+    "min_delta": 0.0001,
+    "log_every": 50,
+    "train_eval_subset": 200000,
+    "deterministic": true,
+    "shuffle_labels": false,
+    "selection_exclude_unseen_forms": true
+   },
+   "exp_id": "E09b",
+   "name": "LSTM_pencere_izgarasi",
+   "variant": "LSTM_pencere64_damitmasiz",
+   "description_en": "Window grid: the same time-ordered LSTM as LSTM_pencere16 (128 units, ~86k parameters), window = 64 frames (past only, within segment); no distillation.",
+   "description": "Pencere \u0131zgaras\u0131: LSTM_pencere16 ile ayn\u0131 zamansal LSTM (~86k parametre), pencere = 64 \u00e7er\u00e7eve; dam\u0131tmas\u0131z.",
+   "model": {
+    "type": "lstm_win",
+    "dropout": 0.2,
+    "window": 64,
+    "hidden": 128
+   }
+  }
+ },
+ "DNN W4": {
+  "family": "DNN",
+  "window": 4,
+  "config": {
+   "data": {
+    "proc_dir": "data/processed"
+   },
+   "train": {
+    "epochs": 100,
+    "batch_size": 1024,
+    "lr": 0.001,
+    "weight_decay": 0.01,
+    "warmup_epochs": 0.1,
+    "lr_schedule": "plateau",
+    "plateau_factor": 0.5,
+    "plateau_patience": 2,
+    "min_lr": 1e-05,
+    "grad_clip": 1.0,
+    "label_smoothing": 0.1,
+    "class_weights": true,
+    "amp": true,
+    "patience": 8,
+    "min_delta": 0.0001,
+    "log_every": 50,
+    "train_eval_subset": 200000,
+    "deterministic": true,
+    "shuffle_labels": false,
+    "selection_exclude_unseen_forms": true
+   },
+   "exp_id": "E09c",
+   "name": "DNN_pencere_izgarasi",
+   "variant": "DNN_pencere04_damitmasiz",
+   "description_en": "Window grid: the same DNN hidden layers as E08 (256-128-64), input = flattened window of 4 frames plus a validity channel (past only, within segment); no distillation.",
+   "description": "Pencere \u0131zgaras\u0131: E08 ile ayn\u0131 DNN gizli katmanlar\u0131, girdi = 4 \u00e7er\u00e7evelik d\u00fczle\u015ftirilmi\u015f pencere; dam\u0131tmas\u0131z.",
+   "model": {
+    "type": "dnn_win",
+    "dropout": 0.2,
+    "window": 4
+   }
+  }
+ },
+ "DNN W8": {
+  "family": "DNN",
+  "window": 8,
+  "config": {
+   "data": {
+    "proc_dir": "data/processed"
+   },
+   "train": {
+    "epochs": 100,
+    "batch_size": 1024,
+    "lr": 0.001,
+    "weight_decay": 0.01,
+    "warmup_epochs": 0.1,
+    "lr_schedule": "plateau",
+    "plateau_factor": 0.5,
+    "plateau_patience": 2,
+    "min_lr": 1e-05,
+    "grad_clip": 1.0,
+    "label_smoothing": 0.1,
+    "class_weights": true,
+    "amp": true,
+    "patience": 8,
+    "min_delta": 0.0001,
+    "log_every": 50,
+    "train_eval_subset": 200000,
+    "deterministic": true,
+    "shuffle_labels": false,
+    "selection_exclude_unseen_forms": true
+   },
+   "exp_id": "E09c",
+   "name": "DNN_pencere_izgarasi",
+   "variant": "DNN_pencere08_damitmasiz",
+   "description_en": "Window grid: the same DNN hidden layers as E08 (256-128-64), input = flattened window of 8 frames plus a validity channel (past only, within segment); no distillation.",
+   "description": "Pencere \u0131zgaras\u0131: E08 ile ayn\u0131 DNN gizli katmanlar\u0131, girdi = 8 \u00e7er\u00e7evelik d\u00fczle\u015ftirilmi\u015f pencere; dam\u0131tmas\u0131z.",
+   "model": {
+    "type": "dnn_win",
+    "dropout": 0.2,
+    "window": 8
+   }
+  }
+ },
+ "DNN W16": {
+  "family": "DNN",
+  "window": 16,
+  "config": {
+   "data": {
+    "proc_dir": "data/processed"
+   },
+   "train": {
+    "epochs": 100,
+    "batch_size": 1024,
+    "lr": 0.001,
+    "weight_decay": 0.01,
+    "warmup_epochs": 0.1,
+    "lr_schedule": "plateau",
+    "plateau_factor": 0.5,
+    "plateau_patience": 2,
+    "min_lr": 1e-05,
+    "grad_clip": 1.0,
+    "label_smoothing": 0.1,
+    "class_weights": true,
+    "amp": true,
+    "patience": 8,
+    "min_delta": 0.0001,
+    "log_every": 50,
+    "train_eval_subset": 200000,
+    "deterministic": true,
+    "shuffle_labels": false,
+    "selection_exclude_unseen_forms": true
+   },
+   "exp_id": "E08",
+   "name": "dnn",
+   "variant": "w16_damitmasiz",
+   "description_en": "Same DNN hidden layers (256-128-64), input = flattened window of the current frame and the previous 15 frames (past only, within segment) plus a validity channel; no distillation. Tests whether the short-history gain is architecture-independent.",
+   "description": "Ayn\u0131 DNN gizli katmanlar\u0131, girdi = 16 \u00e7er\u00e7evelik pencerenin d\u00fczle\u015ftirilmi\u015f hali; dam\u0131tmas\u0131z.",
+   "model": {
+    "type": "dnn_win",
+    "dropout": 0.2,
+    "window": 16
+   }
+  }
+ },
+ "Transformer W16": {
+  "family": "Transformer",
+  "window": 16,
+  "config": {
+   "data": {
+    "proc_dir": "data/processed"
+   },
+   "train": {
+    "epochs": 40,
+    "batch_size": 512,
+    "lr": 0.0005,
+    "weight_decay": 0.01,
+    "warmup_epochs": 1.0,
+    "lr_schedule": "plateau",
+    "plateau_factor": 0.5,
+    "plateau_patience": 2,
+    "min_lr": 1e-05,
+    "grad_clip": 1.0,
+    "label_smoothing": 0.0,
+    "class_weights": true,
+    "amp": true,
+    "patience": 6,
+    "min_delta": 0.0001,
+    "log_every": 50,
+    "train_eval_subset": 200000,
+    "deterministic": true,
+    "shuffle_labels": false,
+    "selection_exclude_unseen_forms": true,
+    "eval_batch_tokens": 131072
+   },
+   "description_en": "Window control for the context model: identical to E05b (pre-LN Transformer, 4 layers, d=128, label smoothing 0, same selection rule) except window = 16 frames. Separates the effect of history length from model capacity.",
+   "model": {
+    "type": "context",
+    "d_model": 128,
+    "n_heads": 8,
+    "n_layers": 4,
+    "dim_ff": 256,
+    "dropout": 0.1,
+    "window": 16
+   },
+   "exp_id": "E11",
+   "name": "Transformer_pencere_kontrolu",
+   "variant": "Transformer_pencere16_ls0",
+   "description": "Pencere kontrol\u00fc: E05b ile tamamen ayn\u0131 (Transformer, ls 0, ayn\u0131 se\u00e7im kural\u0131), yaln\u0131zca pencere = 16 \u00e7er\u00e7eve. W128'in \u00fcst\u00fcnl\u00fc\u011f\u00fc pencereden mi model b\u00fcy\u00fckl\u00fc\u011f\u00fcnden mi, ay\u0131rmak i\u00e7in."
+  }
+ },
+ "Transformer W64": {
+  "family": "Transformer",
+  "window": 64,
+  "config": {
+   "data": {
+    "proc_dir": "data/processed"
+   },
+   "train": {
+    "epochs": 40,
+    "batch_size": 512,
+    "lr": 0.0005,
+    "weight_decay": 0.01,
+    "warmup_epochs": 1.0,
+    "lr_schedule": "plateau",
+    "plateau_factor": 0.5,
+    "plateau_patience": 2,
+    "min_lr": 1e-05,
+    "grad_clip": 1.0,
+    "label_smoothing": 0.0,
+    "class_weights": true,
+    "amp": true,
+    "patience": 6,
+    "min_delta": 0.0001,
+    "log_every": 50,
+    "train_eval_subset": 200000,
+    "deterministic": true,
+    "shuffle_labels": false,
+    "selection_exclude_unseen_forms": true,
+    "eval_batch_tokens": 131072
+   },
+   "description_en": "Window control for the context model: identical to E05b (pre-LN Transformer, 4 layers, d=128, label smoothing 0, same selection rule) except window = 64 frames. Separates the effect of history length from model capacity.",
+   "model": {
+    "type": "context",
+    "d_model": 128,
+    "n_heads": 8,
+    "n_layers": 4,
+    "dim_ff": 256,
+    "dropout": 0.1,
+    "window": 64
+   },
+   "exp_id": "E11",
+   "name": "Transformer_pencere_kontrolu",
+   "variant": "Transformer_pencere64_ls0",
+   "description": "Pencere kontrol\u00fc: E05b ile tamamen ayn\u0131 (Transformer, ls 0, ayn\u0131 se\u00e7im kural\u0131), yaln\u0131zca pencere = 64 \u00e7er\u00e7eve. W128'in \u00fcst\u00fcnl\u00fc\u011f\u00fc pencereden mi model b\u00fcy\u00fckl\u00fc\u011f\u00fcnden mi, ay\u0131rmak i\u00e7in."
+  }
+ },
+ "Transformer W128": {
+  "family": "Transformer",
+  "window": 128,
+  "config": {
+   "data": {
+    "proc_dir": "data/processed"
+   },
+   "train": {
+    "epochs": 40,
+    "batch_size": 512,
+    "lr": 0.0005,
+    "weight_decay": 0.01,
+    "warmup_epochs": 1.0,
+    "lr_schedule": "plateau",
+    "plateau_factor": 0.5,
+    "plateau_patience": 2,
+    "min_lr": 1e-05,
+    "grad_clip": 1.0,
+    "label_smoothing": 0.0,
+    "class_weights": true,
+    "amp": true,
+    "patience": 6,
+    "min_delta": 0.0001,
+    "log_every": 50,
+    "train_eval_subset": 200000,
+    "deterministic": true,
+    "shuffle_labels": false,
+    "selection_exclude_unseen_forms": true,
+    "eval_batch_tokens": 131072
+   },
+   "description_en": "Context model (W = 128) trained WITHOUT label smoothing; source of soft labels for distillation (label smoothing erases inter-class information in the teacher's outputs, M\u00fcller et al. 2019).",
+   "model": {
+    "type": "context",
+    "d_model": 128,
+    "n_heads": 8,
+    "n_layers": 4,
+    "dim_ff": 256,
+    "dropout": 0.1,
+    "window": 128
+   },
+   "exp_id": "E05b",
+   "name": "baglam_ls0",
+   "variant": "W128",
+   "description": "Ba\u011flam modeli (W = 128), etiket yumu\u015fatmas\u0131z; dam\u0131tma i\u00e7in yumu\u015fak etiket kayna\u011f\u0131. E05 (ls 0,1) raporlanan ba\u011flam modeli olarak kal\u0131r."
+  }
+ }
+}

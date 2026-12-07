@@ -1,0 +1,146 @@
+{
+ "created": "2026-11-24T11:58:50",
+ "margin_s": 5.0,
+ "rule": "(sonuçlara bakmadan, yalnızca etiket, epizot numarası ve zamandan):\n  1. Her saldırı epizodunun zaman aralığı = [ilk çerçeve, son çerçeve] (eğitim dosyasının ortak zaman ekseni).\n  2. Aralıkları 5 sn'lik pay ile birbirine değen/çakışan epizotlar tek GRUP olur (aynı anda süren saldırılar\n     ayrılamaz).\n  3. Gruplar iki katlamaya ayrılır (aşağıdaki sabit atama; her katlamada üç saldırı sınıfının da en az bir\n     epizodu dışarıda kalır, Injection'ın 2 epizodu ikiye bölünür).\n  4. Bir katlamada dışarıda kalan grupların [başlangıç − 5 sn, bitiş + 5 sn] aralığındaki BÜTÜN çerçeveler (normal\n     dahil) eğitimden ve doğrulamadan çıkarılır ve \"dışarıda tutulan\" (kod 3) olur. Kalan eğitim/doğrulama\n     ayrımı değişmez (kod 0/1). Model seçimi (en iyi epoch) yalnızca kalan doğrulama çerçeveleriyle yapılır.\nPencereler yalnızca geçmişe baktığı için, dışarıda tutulan aralığın başındaki pencereler eğitimde görülmüş\nçerçeveleri GİRDİ olarak içerebilir; etiketleri değil — bu sahadaki durumla aynıdır.",
+ "groups": [
+  {
+   "fold": "A",
+   "start_s": 930.65,
+   "end_s": 1019.59,
+   "members": [
+    "flooding ep0 (7271 frames)"
+   ]
+  },
+  {
+   "fold": "A",
+   "start_s": 1085.05,
+   "end_s": 1104.69,
+   "members": [
+    "flooding ep1 (4108 frames)"
+   ]
+  },
+  {
+   "fold": "A",
+   "start_s": 1172.12,
+   "end_s": 1624.35,
+   "members": [
+    "injection ep0 (33837 frames)"
+   ]
+  },
+  {
+   "fold": "B",
+   "start_s": 2052.33,
+   "end_s": 2126.14,
+   "members": [
+    "flooding ep2 (2791 frames)"
+   ]
+  },
+  {
+   "fold": "B",
+   "start_s": 2186.68,
+   "end_s": 2306.52,
+   "members": [
+    "impersonation ep0 (45889 frames)",
+    "flooding ep3 (626 frames)"
+   ]
+  },
+  {
+   "fold": "B",
+   "start_s": 2349.5,
+   "end_s": 2441.52,
+   "members": [
+    "flooding ep4 (6726 frames)"
+   ]
+  },
+  {
+   "fold": "A",
+   "start_s": 2518.42,
+   "end_s": 2698.26,
+   "members": [
+    "impersonation ep1 (1764 frames)",
+    "flooding ep5 (648 frames)"
+   ]
+  },
+  {
+   "fold": "B",
+   "start_s": 2758.37,
+   "end_s": 2948.58,
+   "members": [
+    "injection ep1 (31542 frames)"
+   ]
+  },
+  {
+   "fold": "B",
+   "start_s": 2961.08,
+   "end_s": 3060.35,
+   "members": [
+    "flooding ep6 (25708 frames)"
+   ]
+  },
+  {
+   "fold": "A",
+   "start_s": 3130.93,
+   "end_s": 3220.65,
+   "members": [
+    "impersonation ep2 (869 frames)",
+    "flooding ep7 (606 frames)"
+   ]
+  }
+ ],
+ "folds": {
+  "A": {
+   "file": "data/processed/train/split_E13_katlamaA.npy",
+   "sha256": "3d5494a53258d0804a66dc86f3bc080fe93c9b01b81de6f6c25fa81ccecbfb6e",
+   "heldout_seconds": 880.4,
+   "counts": {
+    "normal": {
+     "train": 1010222,
+     "val": 181276,
+     "heldout": 441692
+    },
+    "flooding": {
+     "train": 29601,
+     "val": 6250,
+     "heldout": 12633
+    },
+    "injection": {
+     "train": 26637,
+     "val": 4905,
+     "heldout": 33837
+    },
+    "impersonation": {
+     "train": 36155,
+     "val": 9734,
+     "heldout": 2633
+    }
+   }
+  },
+  "B": {
+   "file": "data/processed/train/split_E13_katlamaB.npy",
+   "sha256": "dd3e9b12ce19112d08a9ac63b712a030659fafe46980688022d3b75ffdef5d9f",
+   "heldout_seconds": 625.2,
+   "counts": {
+    "normal": {
+     "train": 1104522,
+     "val": 189533,
+     "heldout": 339135
+    },
+    "flooding": {
+     "train": 9573,
+     "val": 3060,
+     "heldout": 35851
+    },
+    "injection": {
+     "train": 29848,
+     "val": 3989,
+     "heldout": 31542
+    },
+    "impersonation": {
+     "train": 2576,
+     "val": 57,
+     "heldout": 45889
+    }
+   }
+  }
+ }
+}

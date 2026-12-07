@@ -1,0 +1,9 @@
+inherit: E08_dnn_tek_damitmasiz.yaml
+exp_id: E13
+name: gorulmemis_epizot
+variant: DNN_tekcerceve_katlamaB
+description_en: "Unseen-episode generalisation, fold B: identical to E08_dnn_tek_damitmasiz (single-frame DNN) except that the attack-episode groups of fold B (and all frames within 5 s of them) are removed from training and validation and kept for evaluation."
+description: "Görülmemiş epizot, katlama B: E08_dnn_tek_damitmasiz ile tamamen aynı; yalnızca katlama B'nın saldırı epizot grupları (±5 sn, normal çerçeveler dahil) eğitimden ve doğrulamadan çıkarıldı, değerlendirmeye ayrıldı."
+data:
+  split_override: data/processed/train/split_E13_katlamaB.npy
+  split_override_sha256: dd3e9b12ce19112d08a9ac63b712a030659fafe46980688022d3b75ffdef5d9f
